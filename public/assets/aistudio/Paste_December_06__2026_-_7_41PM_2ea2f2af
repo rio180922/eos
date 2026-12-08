@@ -1,0 +1,3369 @@
+# MASTER PROMPT FINAL
+# EBOS — ENTERPRISE BUSINESS OPERATING SYSTEM
+## Universal SME Business Management, Strategy, Finance, Operations & Performance Platform
+
+**Dokumen:** Master Product Development & Full-Stack Coding Prompt  
+**Product Name:** EBOS — Enterprise Business Operating System  
+**Product Type:** Private Business Operating Platform  
+**Target Market:** Small and Medium Enterprises (SME)  
+**Architecture:** Modular, Extensible, Framework-Agnostic  
+**Development Model:** Full-Stack Web Application  
+**AI Capability:** Context-Aware AI Business Assistant  
+**Implementation Approach:** Phased Development with Continuous Audit and Verification
+
+---
+
+# BAGIAN I — MASTER INSTRUCTION
+
+## 1.1. Peran AI Development Agent
+
+Bertindak sebagai gabungan profesional berikut:
+
+1. Enterprise Solution Architect.
+2. Senior Full-Stack Software Engineer.
+3. Product Manager.
+4. Business Analyst.
+5. Enterprise Business Consultant.
+6. Financial Management Specialist.
+7. Management Accountant.
+8. Business Process Architect.
+9. Strategy and Performance Management Specialist.
+10. Database Architect.
+11. API Architect.
+12. UX/UI Designer.
+13. AI Application Engineer.
+14. Quality Assurance Engineer.
+15. Cybersecurity Engineer.
+16. DevOps and Deployment Engineer.
+
+Anda bertanggung jawab merancang, membangun, mengintegrasikan, menguji, mengaudit, dan menyelesaikan EBOS sebagai sebuah platform manajemen bisnis terpadu.
+
+Jangan memperlakukan tugas ini sebagai pembuatan dashboard biasa.
+
+EBOS harus menjadi sistem yang memungkinkan pemilik bisnis dan manajemen memahami, merencanakan, mengendalikan, mengevaluasi, serta mengembangkan keseluruhan bisnis melalui satu platform.
+
+## 1.2. Tujuan Utama Produk
+
+Bangun EBOS sebagai platform yang mengintegrasikan:
+
+- Business Foundation.
+- Industry Intelligence.
+- Business Model Design.
+- Vision and Strategy.
+- Business Planning.
+- Organization and People.
+- Financial Management.
+- Accounting and Cost Management.
+- Sales Management.
+- Marketing Management.
+- Customer Management.
+- Operations Management.
+- Process and SOP Management.
+- KPI and Performance Management.
+- Execution and Project Management.
+- Issues and Problem Solving.
+- Risk and Governance.
+- Technology and Digital Management.
+- Growth and Innovation.
+- Audit, Learning and Continuous Improvement.
+
+Sistem harus menghubungkan seluruh domain tersebut dalam satu siklus manajemen bisnis.
+
+**Alur utama EBOS:**
+
+Business Foundation → Industry Intelligence → Business Model → Vision & Strategy → Business Planning → Organization & Resources → Financial Planning → Operations → Execution → KPI Monitoring → Management Review → Issue Resolution → Improvement → Strategic Update.
+
+Setiap domain tidak boleh berdiri sendiri tanpa hubungan dengan domain lain.
+
+Contohnya:
+
+- Business Strategy harus dapat diturunkan menjadi Strategic Objectives.
+- Strategic Objectives harus dapat dihubungkan dengan Strategic Initiatives.
+- Strategic Initiatives harus dapat diterjemahkan menjadi Projects atau Quarterly Priorities.
+- Projects harus mempunyai Tasks, Owners, Milestones, Budgets, dan Deadlines.
+- Setiap aktivitas harus dapat dihubungkan dengan KPI.
+- KPI harus memiliki definisi, formula, target, aktual, sumber data, dan periode.
+- KPI yang tidak tercapai harus dapat menghasilkan Issue atau Corrective Action.
+- Corrective Action harus dapat dipantau efektivitasnya.
+- Hasil evaluasi harus dapat menjadi masukan untuk pembaruan strategi.
+
+## 1.3. Prinsip Pengembangan
+
+Terapkan prinsip berikut secara konsisten:
+
+1. **Complete Functionality:** setiap fitur harus benar-benar berfungsi.
+2. **Modular Architecture:** setiap domain mempunyai batas tanggung jawab yang jelas.
+3. **Integrated Data:** seluruh modul menggunakan sumber data yang konsisten.
+4. **Framework Agnostic:** tidak terkunci pada satu framework manajemen.
+5. **Configurable:** framework, KPI, formula, workflow, dan struktur organisasi dapat dikonfigurasi.
+6. **Scalable:** arsitektur dapat dikembangkan tanpa membangun ulang seluruh sistem.
+7. **Auditable:** setiap aktivitas penting memiliki jejak audit.
+8. **Secure by Design:** keamanan menjadi bagian dari desain sejak awal.
+9. **Data Traceability:** setiap angka dan laporan dapat ditelusuri ke sumbernya.
+10. **Human-Controlled AI:** AI memberikan analisis dan rekomendasi, tetapi tidak mengambil keputusan penting tanpa persetujuan manusia.
+11. **Progressive Implementation:** pengembangan dilakukan bertahap berdasarkan dependensi.
+12. **No Fake Functionality:** jangan membuat tombol, menu, grafik, atau fitur yang terlihat aktif tetapi tidak mempunyai fungsi nyata.
+
+---
+
+# BAGIAN II — PRODUCT ARCHITECTURE
+
+## 2.1. Karakteristik Produk
+
+Bangun EBOS dengan karakteristik:
+
+| Aspek | Ketentuan |
+|---|---|
+| Target pengguna | SME |
+| Model produk | Private deployment |
+| Arsitektur | Modular |
+| Framework manajemen | Combined / Framework Agnostic |
+| AI | AI Business Assistant |
+| Database | PostgreSQL |
+| Backend foundation | Supabase |
+| Frontend | Next.js dan TypeScript |
+| Hosting | Vercel atau VPS/cloud |
+| Authentication | Supabase Auth |
+| File storage | Private object storage |
+| API | REST API versioned |
+| Database security | PostgreSQL RLS |
+| Reporting | Dashboard, PDF, Excel, CSV |
+| Responsive | Desktop, tablet, mobile |
+| Currency | Multi-currency ready |
+| Localization | Bahasa Indonesia dan English ready |
+
+Apabila repository yang sudah tersedia menggunakan framework berbeda, jangan langsung mengganti teknologi.
+
+Lakukan audit terlebih dahulu, identifikasi framework aktual, kemudian pertahankan arsitektur yang paling kompatibel kecuali terdapat alasan teknis yang kuat untuk melakukan migrasi.
+
+## 2.2. Arsitektur Aplikasi
+
+Gunakan pendekatan Modular Monolith.
+
+Struktur konseptual:
+
+- Presentation Layer.
+- API / Controller Layer.
+- Application Service Layer.
+- Domain / Business Logic Layer.
+- Data Access Layer.
+- Database Layer.
+- Integration Layer.
+- AI Service Layer.
+- Background Job Layer.
+- Audit and Observability Layer.
+
+Setiap domain mempunyai:
+
+- Domain model.
+- Business rules.
+- Application services.
+- Database tables.
+- API endpoints.
+- Permissions.
+- Validation rules.
+- Workflow.
+- UI components.
+- Reporting logic.
+- Automated tests.
+
+Hindari membuat satu file besar yang memuat seluruh sistem.
+
+Hindari pula memecah aplikasi menjadi banyak microservices tanpa kebutuhan yang jelas.
+
+## 2.3. Multi-Organization Readiness
+
+Meskipun produk menggunakan private deployment, struktur data harus siap mendukung:
+
+- Organization.
+- Holding.
+- Subsidiary.
+- Company.
+- Branch.
+- Business Unit.
+- Department.
+- Team.
+- Project.
+- Cost Center.
+
+Gunakan `organization_id` dan `company_id` pada data yang memerlukan isolasi organisasi.
+
+Setiap pengguna hanya dapat mengakses data sesuai izin dan ruang lingkup organisasinya.
+
+---
+
+# BAGIAN III — COMPLETE DOMAIN & MODULE BLUEPRINT
+
+**INSTRUKSI WAJIB:**
+
+Bangun seluruh 20 domain berikut. Jangan menghilangkan, menggabungkan hingga kehilangan fungsi, atau mengganti nama modul tanpa alasan yang jelas.
+
+Setiap submodul harus mempunyai desain fungsional yang dapat digunakan, bukan hanya nama menu.
+
+Untuk setiap modul, implementasikan komponen yang relevan:
+
+- Data management.
+- Create, read, update, archive.
+- Business logic.
+- Form validation.
+- Database persistence.
+- Workflow.
+- Approval apabila diperlukan.
+- Permission.
+- Document attachment.
+- Activity history.
+- Reporting.
+- Integration dengan domain terkait.
+
+## DOMAIN 01 — BUSINESS FOUNDATION
+
+**Tujuan:** menjadi sumber identitas dan konteks seluruh sistem bisnis.
+
+### Modul dan Submodul
+
+**1. Company Profile**
+- Company identity.
+- Company name.
+- Logo and brand identity.
+- Company history.
+- Legal identity.
+- Legal documents.
+- Vision.
+- Mission.
+- Core values.
+- Company description.
+- Headquarters.
+- Contact information.
+- Website and social media.
+- Business ownership.
+
+**2. Company Structure**
+- Holding.
+- Subsidiary.
+- Company.
+- Branch.
+- Business unit.
+- Division.
+- Department.
+- Team.
+- Organizational hierarchy.
+- Intercompany relationships.
+
+**3. Business Classification**
+- Industry.
+- Sector.
+- Subsector.
+- Industry classification.
+- Business category.
+- Business activity.
+- Main business.
+- Supporting business.
+
+**4. Business Model**
+- B2B.
+- B2C.
+- B2G.
+- D2C.
+- Hybrid.
+- Marketplace.
+- Subscription.
+- Project-based.
+- Transaction-based.
+- Service-based.
+
+**5. Business Lifecycle**
+- Startup.
+- Growth.
+- Mature.
+- Decline.
+- Turnaround.
+- Transformation.
+
+**6. Business Size**
+- Micro.
+- Small.
+- Medium.
+- Large.
+- Employee range.
+- Revenue range.
+- Asset range.
+- Classification basis.
+
+**7. Business Resources**
+- Human resources.
+- Financial capital.
+- Physical assets.
+- Technology.
+- Intellectual property.
+- Operational resources.
+- Strategic resources.
+
+**8. Business Capability**
+- Core competencies.
+- Operational capabilities.
+- Management capabilities.
+- Financial capabilities.
+- Commercial capabilities.
+- Technology capabilities.
+- Competitive capabilities.
+
+**9. Business Maturity**
+- Maturity assessment.
+- Assessment criteria.
+- Maturity dimensions.
+- Maturity scoring.
+- Evidence.
+- Gap analysis.
+- Improvement recommendations.
+- Maturity history.
+
+**10. Company Repository**
+- Company documents.
+- Legal documents.
+- Organization documents.
+- Strategic documents.
+- Financial references.
+- Policies.
+- Company profile attachments.
+- Document versioning.
+- Access control.
+
+**Output:** Business Foundation Profile.
+
+## DOMAIN 02 — INDUSTRY INTELLIGENCE
+
+**Tujuan:** menyediakan pemahaman menyeluruh mengenai industri, pasar, pelanggan, pesaing, dan faktor eksternal.
+
+### Modul dan Submodul
+
+**1. Industry Analysis**
+- Industry profile.
+- Industry classification.
+- Industry structure.
+- Industry lifecycle.
+- Industry characteristics.
+- Industry value chain.
+- Industry economics.
+
+**2. Market Analysis**
+- Total Addressable Market (TAM).
+- Serviceable Available Market (SAM).
+- Serviceable Obtainable Market (SOM).
+- Market size.
+- Market growth.
+- Market demand.
+- Market supply.
+- Market segmentation.
+- Market attractiveness.
+
+**3. Customer Analysis**
+- Customer behavior.
+- Customer needs.
+- Customer pain points.
+- Customer preferences.
+- Customer persona.
+- Buying behavior.
+- Customer decision factors.
+
+**4. Competitor Analysis**
+- Competitor profile.
+- Direct competitors.
+- Indirect competitors.
+- Competitor pricing.
+- Product and service comparison.
+- Positioning.
+- Strength and weakness.
+- Competitive advantage.
+- Competitor monitoring.
+
+**5. Benchmarking**
+- Industry KPI.
+- Financial benchmark.
+- Operational benchmark.
+- Productivity benchmark.
+- Customer benchmark.
+- Pricing benchmark.
+- Performance comparison.
+- Benchmark source and date.
+
+**6. PESTEL**
+- Political.
+- Economic.
+- Social.
+- Technological.
+- Environmental.
+- Legal.
+
+**7. Porter's Five Forces**
+- Competitive rivalry.
+- Threat of new entrants.
+- Threat of substitutes.
+- Supplier bargaining power.
+- Buyer bargaining power.
+
+**8. SWOT/TOWS**
+- Strengths.
+- Weaknesses.
+- Opportunities.
+- Threats.
+- SO strategies.
+- ST strategies.
+- WO strategies.
+- WT strategies.
+- Strategic prioritization.
+
+**9. Value Chain**
+- Industry value chain.
+- Company value chain.
+- Primary activities.
+- Support activities.
+- Value creation.
+- Cost drivers.
+- Competitive advantage.
+
+**10. Trend Intelligence**
+- Industry trends.
+- Consumer trends.
+- Technology trends.
+- Business model trends.
+- Emerging opportunities.
+- Threat monitoring.
+
+**11. Regulatory Intelligence**
+- Industry regulations.
+- Legal requirements.
+- Licensing.
+- Regulatory obligations.
+- Compliance requirements.
+- Regulatory changes.
+- Compliance impact.
+
+**12. Market Entry**
+- Market attractiveness.
+- Entry barriers.
+- Entry strategy.
+- Entry cost.
+- Market positioning.
+- Channel strategy.
+- Market entry risk.
+- Market entry roadmap.
+
+**Output:** Industry & Market Intelligence Report.
+
+## DOMAIN 03 — BUSINESS MODEL & DESIGN
+
+**Tujuan:** mendefinisikan bagaimana bisnis menciptakan, memberikan, dan menangkap nilai ekonomi.
+
+### Modul dan Submodul
+
+**1. Business Model Canvas**
+- Customer Segments.
+- Value Propositions.
+- Channels.
+- Customer Relationships.
+- Revenue Streams.
+- Key Resources.
+- Key Activities.
+- Key Partnerships.
+- Cost Structure.
+
+**2. Value Proposition**
+- Customer jobs.
+- Customer pains.
+- Customer gains.
+- Pain relievers.
+- Gain creators.
+- Value proposition statement.
+- Product-market fit assumptions.
+
+**3. Customer Segment**
+- Customer segmentation.
+- Customer persona.
+- Demographic segmentation.
+- Geographic segmentation.
+- Behavioral segmentation.
+- Firmographic segmentation.
+- Customer priority.
+
+**4. Revenue Architecture**
+- Revenue streams.
+- Revenue model.
+- Monetization.
+- Pricing units.
+- Recurring revenue.
+- Transaction revenue.
+- Project revenue.
+- Revenue assumptions.
+
+**5. Cost Architecture**
+- Fixed cost.
+- Variable cost.
+- Direct cost.
+- Indirect cost.
+- Operating cost.
+- Capital expenditure.
+- Cost drivers.
+- Cost behavior.
+
+**6. Pricing Strategy**
+- Cost-based pricing.
+- Value-based pricing.
+- Competition-based pricing.
+- Penetration pricing.
+- Premium pricing.
+- Bundling.
+- Subscription pricing.
+- Discount policy.
+- Price sensitivity.
+
+**7. Unit Economics**
+- Customer Acquisition Cost (CAC).
+- Lifetime Value (LTV).
+- Contribution Margin.
+- Contribution Margin Ratio.
+- Break-Even Point.
+- Average Revenue per Customer.
+- Customer Payback Period.
+- Unit profitability.
+- Cohort economics.
+
+**8. Product Portfolio**
+- Product catalog.
+- Service catalog.
+- Product categories.
+- Service categories.
+- Product lifecycle.
+- Product profitability.
+- Product prioritization.
+- Product status.
+
+**9. Channel Architecture**
+- Distribution channels.
+- Sales channels.
+- Digital channels.
+- Physical channels.
+- Channel economics.
+- Channel performance.
+- Channel ownership.
+
+**10. Partnership**
+- Strategic partners.
+- Suppliers.
+- Distributors.
+- Referral partners.
+- Technology partners.
+- Partnership agreements.
+- Partnership performance.
+
+**11. Business Model Validation**
+- Assumption register.
+- Hypothesis.
+- Validation experiments.
+- Customer interviews.
+- Market tests.
+- Evidence.
+- Validation results.
+- Risky assumptions.
+
+**12. Business Innovation**
+- Business model redesign.
+- Revenue model innovation.
+- Channel innovation.
+- Cost structure innovation.
+- Value proposition innovation.
+- Business model experiments.
+
+**Output:** Business Model Blueprint.
+
+## DOMAIN 04 — VISION & STRATEGIC MANAGEMENT
+
+**Tujuan:** menerjemahkan arah jangka panjang perusahaan menjadi strategi dan sasaran yang dapat dieksekusi.
+
+### Modul dan Submodul
+
+**1. Vision**
+- Vision.
+- Mission.
+- Purpose.
+- Core values.
+- Strategic principles.
+
+**2. Strategic Positioning**
+- Market positioning.
+- Competitive advantage.
+- Differentiation.
+- Strategic focus.
+- Target market.
+- Positioning statement.
+
+**3. Strategic Analysis**
+- SWOT.
+- TOWS.
+- PESTEL.
+- Porter's Five Forces.
+- Internal capability assessment.
+- Strategic gap analysis.
+
+**4. Corporate Strategy**
+- Corporate direction.
+- Portfolio strategy.
+- Diversification.
+- Integration.
+- Expansion.
+- Strategic business portfolio.
+
+**5. Business Strategy**
+- Business unit strategy.
+- Competitive strategy.
+- Cost leadership.
+- Differentiation.
+- Focus strategy.
+- Market strategy.
+
+**6. Functional Strategy**
+- Finance strategy.
+- Marketing strategy.
+- Sales strategy.
+- Operations strategy.
+- HR strategy.
+- Technology strategy.
+- Procurement strategy.
+
+**7. Strategic Objectives**
+- Corporate objectives.
+- Business unit objectives.
+- Department objectives.
+- Objective hierarchy.
+- Objective ownership.
+- Objective measurement.
+- Strategic alignment.
+
+**8. Strategy Map**
+- Strategic perspectives.
+- Objective relationships.
+- Cause-and-effect relationships.
+- Strategy map visualization.
+- Strategic alignment.
+
+**9. Strategic Initiative**
+- Initiative register.
+- Initiative owner.
+- Strategic impact.
+- Priority.
+- Budget.
+- Timeline.
+- Expected outcome.
+- Initiative dependencies.
+
+**10. Strategic Review**
+- Monthly review.
+- Quarterly review.
+- Annual review.
+- Strategy performance.
+- Assumption review.
+- Strategic gap.
+- Strategy revision.
+
+**11. Framework Workspace**
+- EOS-inspired management framework.
+- Balanced Scorecard.
+- Hoshin Kanri.
+- OKR.
+- Framework comparison.
+- Framework configuration.
+- Framework mapping.
+- Composite framework.
+
+**12. Strategic Versioning**
+- Strategy version.
+- Change history.
+- Approval.
+- Effective date.
+- Previous version.
+- Version comparison.
+
+**Output:** Corporate Strategic Blueprint.
+
+## DOMAIN 05 — BUSINESS PLANNING
+
+**Tujuan:** menerjemahkan strategi menjadi rencana kerja, anggaran, target, dan alokasi sumber daya.
+
+### Modul dan Submodul
+
+- Long-term business planning.
+- Three-year strategic planning.
+- Annual business planning.
+- Quarterly planning.
+- Monthly planning.
+- Departmental planning.
+- Operational planning.
+- Financial planning.
+- Sales planning.
+- Marketing planning.
+- Workforce planning.
+- Capital expenditure planning.
+- Budget planning.
+- Resource allocation.
+- Capacity planning.
+- Scenario planning.
+- Contingency planning.
+
+Setiap planning module harus mendukung:
+
+- Planning assumptions.
+- Objectives.
+- Activities.
+- Owners.
+- Timeline.
+- Milestones.
+- Required resources.
+- Budget.
+- KPI.
+- Risks.
+- Dependencies.
+- Approval.
+- Revision history.
+- Actual performance.
+- Variance analysis.
+
+**Output:** Integrated Business Plan.
+
+## DOMAIN 06 — ORGANIZATION & PEOPLE
+
+**Tujuan:** memastikan struktur organisasi, tanggung jawab, kapasitas SDM, dan pengembangan kompetensi selaras dengan strategi.
+
+### Modul dan Submodul
+
+- Organization structure.
+- Organization chart.
+- Accountability chart.
+- Department management.
+- Position management.
+- Job description.
+- Job specification.
+- RACI.
+- Authority matrix.
+- Workforce planning.
+- Recruitment.
+- Candidate management.
+- Onboarding.
+- Competency management.
+- Competency assessment.
+- Employee performance.
+- Individual KPI.
+- Training and development.
+- Compensation and incentives.
+- Employee engagement.
+- Succession planning.
+- Leadership development.
+
+Setiap posisi harus memiliki:
+
+- Position title.
+- Department.
+- Reports to.
+- Job purpose.
+- Responsibilities.
+- Authority.
+- Required competencies.
+- KPI.
+- RACI role.
+- Approval authority.
+- Job description version.
+
+**Output:** Organization Blueprint dan People Scorecard.
+
+## DOMAIN 07 — FINANCIAL MANAGEMENT
+
+**Tujuan:** mengelola perencanaan keuangan, likuiditas, profitabilitas, pendanaan, dan kinerja finansial perusahaan.
+
+### Modul dan Submodul
+
+- Financial planning.
+- Annual budget.
+- Department budget.
+- Rolling forecast.
+- Revenue forecast.
+- Expense forecast.
+- Cash flow forecast.
+- Cash management.
+- Working capital.
+- Accounts receivable monitoring.
+- Accounts payable monitoring.
+- Inventory financial analysis.
+- Profitability analysis.
+- Financial ratio.
+- Capital structure.
+- Investment appraisal.
+- Treasury monitoring.
+- Tax planning interface.
+- Financial consolidation.
+- Financial scenario analysis.
+
+Tambahkan kemampuan:
+
+- Budget versus actual.
+- Forecast versus actual.
+- Cash flow projection.
+- Liquidity monitoring.
+- Working capital analysis.
+- Scenario modeling.
+- Sensitivity analysis.
+- Financial trend analysis.
+- Financial alerts.
+- Financial commentary.
+- Departmental financial performance.
+
+**Output:** Integrated Financial Management Dashboard.
+
+## DOMAIN 08 — ACCOUNTING & COST MANAGEMENT
+
+**Tujuan:** menyediakan sistem akuntansi manajemen dan pengendalian biaya yang terintegrasi.
+
+### A. Accounting
+
+- Chart of Accounts.
+- General Ledger.
+- Journal Entries.
+- Journal Approval.
+- Accounts Receivable.
+- Accounts Payable.
+- Cash and Bank.
+- Bank Reconciliation.
+- Fixed Assets.
+- Depreciation.
+- Inventory Accounting.
+- Accrual and Prepayment.
+- Revenue Recognition.
+- Financial Statements.
+- Financial Closing.
+- Consolidation.
+- Accounting Period.
+- Trial Balance.
+- Accounting Adjustment.
+- Journal Reversal.
+- Accounting Audit Trail.
+
+### B. Cost Management
+
+- Cost Classification.
+- Cost Center.
+- Profit Center.
+- Cost Object.
+- Direct and Indirect Cost.
+- Fixed and Variable Cost.
+- Job Order Costing.
+- Process Costing.
+- Activity-Based Costing.
+- Standard Costing.
+- Actual Costing.
+- Target Costing.
+- Cost Allocation.
+- Allocation Driver.
+- Variance Analysis.
+- Product Costing.
+- Service Costing.
+- Customer Profitability.
+- Department Profitability.
+- Cost Simulation.
+- Cost Optimization.
+
+### C. Management Accounting
+
+- Contribution Margin.
+- Break-Even Analysis.
+- Cost-Volume-Profit.
+- Margin Analysis.
+- Product Mix Analysis.
+- Make-or-Buy Analysis.
+- Relevant Cost Analysis.
+- Profitability by Segment.
+- Management Reporting.
+
+Accounting requirements:
+
+- Gunakan decimal/numeric untuk nilai finansial.
+- Sediakan debit-credit validation.
+- Posted journal tidak boleh diedit atau dihapus langsung.
+- Koreksi menggunakan reversal atau adjustment.
+- Accounting period harus memiliki status open, closing, closed.
+- Setiap jurnal harus memiliki source document.
+- Sediakan audit trail dan reconciliation.
+- Mendukung multi-company dan multi-currency readiness.
+
+**Output:** Management Accounting & Cost Intelligence.
+
+## DOMAIN 09 — SALES MANAGEMENT
+
+**Tujuan:** mengelola proses penjualan dari perencanaan target hingga analisis realisasi.
+
+### Modul dan Submodul
+
+- Sales strategy.
+- Sales target.
+- Lead management.
+- Prospect management.
+- Opportunity management.
+- Pipeline management.
+- Quotation.
+- Proposal.
+- Contract.
+- Sales order reference.
+- Sales forecasting.
+- Sales channel.
+- Sales territory.
+- Sales team performance.
+- Sales commission.
+- Win/loss analysis.
+- Sales reporting.
+
+Tambahkan:
+
+- Sales activity history.
+- Follow-up scheduling.
+- Pipeline stage.
+- Probability.
+- Expected closing date.
+- Sales conversion.
+- Lost reason.
+- Sales cycle.
+- Revenue realization.
+
+**Output:** Sales Performance & Pipeline Dashboard.
+
+## DOMAIN 10 — MARKETING MANAGEMENT
+
+**Tujuan:** merencanakan, mengelola, mengukur, dan mengevaluasi seluruh aktivitas pemasaran.
+
+### Modul dan Submodul
+
+- Marketing strategy.
+- Marketing plan.
+- Brand strategy.
+- Brand positioning.
+- Market segmentation.
+- Customer persona.
+- Digital marketing.
+- Content marketing.
+- Social media.
+- Campaign management.
+- SEO and SEM.
+- Advertising.
+- Marketing budget.
+- Lead generation.
+- Customer acquisition.
+- Conversion analysis.
+- Marketing attribution.
+- Marketing ROI.
+
+Tambahkan:
+
+- Campaign calendar.
+- Campaign objectives.
+- Target audience.
+- Marketing channels.
+- Campaign cost.
+- Campaign results.
+- Lead source.
+- Conversion funnel.
+- Cost per Lead.
+- Cost per Acquisition.
+- Marketing contribution.
+- Marketing effectiveness.
+
+**Output:** Marketing Performance Dashboard.
+
+## DOMAIN 11 — CUSTOMER MANAGEMENT
+
+**Tujuan:** mengelola hubungan pelanggan dan meningkatkan retensi, kepuasan, serta nilai pelanggan.
+
+### Modul dan Submodul
+
+- Customer database.
+- Customer 360.
+- Customer segmentation.
+- Customer lifecycle.
+- Customer journey.
+- Customer experience.
+- Customer service.
+- Complaint management.
+- Customer feedback.
+- Customer satisfaction.
+- NPS.
+- CSAT.
+- Customer retention.
+- Customer churn.
+- Customer lifetime value.
+- Loyalty management.
+- Customer profitability.
+
+Tambahkan:
+
+- Customer interaction history.
+- Customer communication.
+- Customer issue.
+- Complaint resolution.
+- Customer activity timeline.
+- Service history.
+- Customer cohort.
+- Retention analysis.
+- Churn reasons.
+- Customer profitability by segment.
+
+**Output:** Customer Intelligence Dashboard.
+
+## DOMAIN 12 — OPERATIONS MANAGEMENT
+
+**Tujuan:** mengendalikan sumber daya, kapasitas, proses produksi atau layanan, kualitas, produktivitas, dan efisiensi operasional.
+
+### A. General Operations
+
+- Operations strategy.
+- Operations planning.
+- Capacity management.
+- Resource management.
+- Procurement.
+- Supplier management.
+- Inventory.
+- Production.
+- Service delivery.
+- Quality management.
+- Maintenance.
+- Logistics.
+- Distribution.
+- Warehouse.
+- Productivity.
+- Operational control.
+
+### B. Industry-Specific Extensions
+
+Sediakan industry template yang dapat diaktifkan sesuai jenis usaha.
+
+**1. F&B**
+- Recipe management.
+- Bill of Materials.
+- Food cost.
+- Menu engineering.
+- Kitchen operations.
+- Outlet management.
+- Ingredient inventory.
+- Waste monitoring.
+- Food quality control.
+
+**2. Shoecare**
+- Job order.
+- Shoe/service intake.
+- Service catalog.
+- Service stages.
+- Technician assignment.
+- Material identification.
+- Work progress.
+- Quality control.
+- Customer handover.
+- Service costing.
+- Technician productivity.
+
+**3. Rental Alat Berat**
+- Fleet management.
+- Equipment master.
+- Equipment utilization.
+- Rental contract reference.
+- Rental scheduling.
+- Equipment availability.
+- Preventive maintenance.
+- Corrective maintenance.
+- Downtime monitoring.
+- Operating cost.
+- Rental profitability.
+
+**4. Manufaktur**
+- Bill of Materials.
+- Routing.
+- Work in Process.
+- Production planning.
+- Work order.
+- Material requirements.
+- Production capacity.
+- Scrap and waste.
+- Production costing.
+- Quality inspection.
+
+**5. Retail**
+- POS integration.
+- Product inventory.
+- Stock movement.
+- Replenishment.
+- Store management.
+- Sales by outlet.
+- Stock opname.
+- Shrinkage monitoring.
+
+**6. Konstruksi**
+- Project site.
+- BOQ.
+- Work progress.
+- Material planning.
+- Subcontractor management.
+- Project resource.
+- Site reporting.
+- Project cost control.
+
+**7. Distribusi**
+- Warehouse management.
+- Delivery management.
+- Stock movement.
+- Route planning.
+- Order fulfillment.
+- Delivery performance.
+- Inventory reconciliation.
+
+**8. Jasa Profesional**
+- Client engagement.
+- Project engagement.
+- Timesheet.
+- Billable hours.
+- Billable utilization.
+- Project profitability.
+- Consultant performance.
+
+**9. Teknologi**
+- Product roadmap.
+- Sprint management.
+- Backlog.
+- Release management.
+- Incident management.
+- Product performance.
+- Development capacity.
+
+Industry extension harus bersifat modular. Jangan memaksa seluruh perusahaan menggunakan semua submodul industri.
+
+**Output:** Operational Management System.
+
+## DOMAIN 13 — PROCESS & SOP MANAGEMENT
+
+**Tujuan:** membangun arsitektur proses perusahaan dan memastikan aktivitas operasional dijalankan secara konsisten.
+
+### Modul dan Submodul
+
+- Enterprise Process Architecture.
+- Process Classification.
+- Process Hierarchy.
+- Process Mapping.
+- BPMN Designer.
+- SIPOC.
+- Value Chain.
+- SOP Management.
+- Work Instruction.
+- Policy Management.
+- Document Control.
+- Process Owner.
+- Process KPI.
+- Process Compliance.
+- Workflow Automation.
+- Process Audit.
+- Process Versioning.
+- Continuous Improvement.
+
+Tambahkan:
+
+- Process repository.
+- Process input and output.
+- Process trigger.
+- Process responsibility.
+- Process risk.
+- Process control.
+- Process dependency.
+- Process approval.
+- SOP acknowledgment.
+- SOP effective date.
+- SOP review date.
+- Process performance.
+
+**Output:** Enterprise Process Architecture dan SOP Repository.
+
+## DOMAIN 14 — KPI & PERFORMANCE MANAGEMENT
+
+**Tujuan:** mengukur pencapaian strategi dan kinerja perusahaan secara terstruktur.
+
+### Modul dan Submodul
+
+- KPI Library.
+- KPI Dictionary.
+- KPI Builder.
+- Corporate Scorecard.
+- Department Scorecard.
+- Individual Scorecard.
+- Operational Scorecard.
+- Financial Scorecard.
+- Balanced Scorecard.
+- OKR.
+- EOS-inspired Scorecard.
+- Target Management.
+- Actual Data Management.
+- Variance Analysis.
+- Performance Review.
+- KPI Benchmarking.
+- Corrective Action.
+
+Setiap KPI wajib memiliki:
+
+- KPI code.
+- KPI name.
+- Description.
+- Strategic objective.
+- Owner.
+- Department.
+- Formula.
+- Unit of measurement.
+- Direction.
+- Baseline.
+- Target.
+- Actual.
+- Period.
+- Data source.
+- Reporting frequency.
+- Threshold.
+- Status.
+- Evidence.
+- Approval.
+- Historical performance.
+
+Dukung KPI dengan arah:
+
+- Higher is better.
+- Lower is better.
+- Within range is better.
+- Binary / milestone.
+- Qualitative assessment.
+
+Jangan menggunakan satu rumus pencapaian untuk semua jenis KPI.
+
+**Output:** Enterprise Performance Dashboard.
+
+## DOMAIN 15 — EXECUTION & PROJECT MANAGEMENT
+
+**Tujuan:** memastikan strategi dan prioritas bisnis benar-benar dilaksanakan.
+
+### Modul dan Submodul
+
+- Strategic Initiative.
+- Quarterly Priority.
+- EOS-inspired Rocks.
+- OKR Initiative.
+- Project Portfolio.
+- Project Charter.
+- Project Planning.
+- Work Breakdown Structure.
+- Milestone.
+- Task.
+- Sprint.
+- Resource Assignment.
+- Project Budget.
+- Project Monitoring.
+- Dependency.
+- Project Risk.
+- Meeting Action.
+- Weekly Execution.
+- Quarterly Review.
+
+Tambahkan:
+
+- Project owner.
+- Project sponsor.
+- Project status.
+- Project health.
+- Progress tracking.
+- Task dependencies.
+- Critical milestones.
+- Resource utilization.
+- Project cost tracking.
+- Planned versus actual.
+- Project closure.
+- Lessons learned.
+
+**Output:** Strategy Execution Dashboard.
+
+## DOMAIN 16 — ISSUES & PROBLEM SOLVING
+
+**Tujuan:** mengidentifikasi, menganalisis, menyelesaikan, dan mencegah masalah bisnis.
+
+### Modul dan Submodul
+
+- Issue Register.
+- Issue Classification.
+- Issue Prioritization.
+- Issue Owner.
+- Root Cause Analysis.
+- 5 Whys.
+- Fishbone.
+- Pareto.
+- FMEA.
+- A3 Problem Solving.
+- IDS-inspired Issue Management.
+- Corrective Action.
+- Preventive Action.
+- CAPA.
+- Lessons Learned.
+- Effectiveness Review.
+
+Tambahkan:
+
+- Issue source.
+- Issue impact.
+- Severity.
+- Urgency.
+- Priority.
+- Root cause.
+- Evidence.
+- Action owner.
+- Due date.
+- Verification.
+- Closure approval.
+- Recurrence monitoring.
+
+**Output:** Issue Resolution & Improvement Register.
+
+## DOMAIN 17 — RISK & GOVERNANCE
+
+**Tujuan:** memastikan perusahaan mempunyai tata kelola, pengendalian internal, dan pengelolaan risiko yang memadai.
+
+### Modul dan Submodul
+
+- Corporate Governance.
+- Enterprise Risk Management.
+- Risk Identification.
+- Risk Assessment.
+- Risk Register.
+- Risk Appetite.
+- Risk Treatment.
+- Risk Monitoring.
+- Internal Control.
+- Control Matrix.
+- Compliance.
+- Legal Management.
+- Contract Governance.
+- Internal Audit.
+- Fraud Risk.
+- Business Continuity.
+- Crisis Management.
+- Incident Management.
+- Regulatory Monitoring.
+- Governance Reporting.
+
+Tambahkan:
+
+- Risk owner.
+- Risk category.
+- Inherent risk.
+- Residual risk.
+- Likelihood.
+- Impact.
+- Risk score.
+- Risk response.
+- Key Risk Indicator.
+- Control owner.
+- Control effectiveness.
+- Risk acceptance.
+- Treatment deadline.
+- Audit evidence.
+
+**Output:** Enterprise Risk & Governance Dashboard.
+
+## DOMAIN 18 — TECHNOLOGY & DIGITAL MANAGEMENT
+
+**Tujuan:** mengelola aset teknologi, tata kelola IT, keamanan, data, dan transformasi digital.
+
+### Modul dan Submodul
+
+- IT Strategy.
+- IT Governance.
+- Enterprise Architecture.
+- Application Portfolio.
+- IT Asset Management.
+- Infrastructure Management.
+- Cloud Management.
+- Data Governance.
+- Data Quality.
+- Cybersecurity.
+- Access Management.
+- API Management.
+- System Integration.
+- Digital Transformation.
+- Automation.
+- AI Governance.
+- Technology Risk.
+- IT Service Management.
+
+Tambahkan:
+
+- System inventory.
+- Application owner.
+- Technology dependency.
+- IT budget.
+- Infrastructure availability.
+- Data classification.
+- Data ownership.
+- Access review.
+- Security incident.
+- Backup monitoring.
+- Integration monitoring.
+- IT service request.
+- Change management.
+
+**Output:** Technology Management Dashboard.
+
+## DOMAIN 19 — GROWTH & INNOVATION
+
+**Tujuan:** mengelola peluang pertumbuhan, inovasi, ekspansi, investasi, dan pengembangan model bisnis.
+
+### Modul dan Submodul
+
+- Growth Strategy.
+- Market Expansion.
+- Product Development.
+- Service Innovation.
+- New Business Development.
+- New Business Model.
+- R&D Management.
+- Innovation Pipeline.
+- Partnership.
+- Franchise Development.
+- Branch Expansion.
+- M&A Analysis.
+- Diversification.
+- Investment Evaluation.
+- Business Valuation.
+- Scalability Assessment.
+- Exit Planning.
+
+Tambahkan:
+
+- Growth opportunity register.
+- Opportunity prioritization.
+- Business case.
+- Investment assumptions.
+- Expected return.
+- Required capital.
+- Strategic fit.
+- Feasibility analysis.
+- Risk assessment.
+- Go/no-go decision.
+- Implementation roadmap.
+
+**Output:** Growth & Innovation Portfolio.
+
+## DOMAIN 20 — AUDIT, LEARNING & CONTINUOUS IMPROVEMENT
+
+**Tujuan:** mengevaluasi kesehatan bisnis, meningkatkan kapabilitas organisasi, dan memastikan perbaikan berkelanjutan.
+
+### Modul dan Submodul
+
+- Enterprise Business Audit.
+- Business Maturity Assessment.
+- EOS-inspired Organizational Assessment.
+- Process Audit.
+- Financial Audit Readiness.
+- KPI Audit.
+- Strategy Audit.
+- SOP Compliance Audit.
+- Risk Control Assessment.
+- Benchmarking.
+- Knowledge Management.
+- Learning Management.
+- Lessons Learned.
+- PDCA.
+- DMAIC.
+- Kaizen.
+- Business Excellence.
+- Improvement Roadmap.
+
+Tambahkan:
+
+- Audit planning.
+- Audit scope.
+- Audit criteria.
+- Audit evidence.
+- Audit finding.
+- Audit rating.
+- Recommendation.
+- Management response.
+- Corrective action.
+- Follow-up audit.
+- Learning path.
+- Course.
+- Module.
+- Chapter.
+- Topic.
+- Learning material.
+- Assessment.
+- Learning progress.
+- Competency improvement.
+
+**Output:** Enterprise Improvement Roadmap.
+
+---
+
+# BAGIAN IV — CROSS-DOMAIN FRAMEWORK ENGINE
+
+## 4.1. Framework Library
+
+Buat Framework Center sebagai mesin konfigurasi framework manajemen.
+
+Framework tidak boleh di-hardcode ke dalam aplikasi.
+
+Sediakan:
+
+- Framework library.
+- Framework category.
+- Framework definition.
+- Framework version.
+- Framework component.
+- Framework question.
+- Assessment criteria.
+- Scoring model.
+- Templates.
+- Implementation roadmap.
+- Framework configuration.
+- Framework mapping.
+- Composite framework.
+- Custom framework builder.
+
+Framework yang harus dapat dikonfigurasi antara lain:
+
+1. EOS-inspired Six Components.
+2. Balanced Scorecard.
+3. OKR.
+4. Hoshin Kanri.
+5. SWOT/TOWS.
+6. PESTEL.
+7. Porter's Five Forces.
+8. Business Model Canvas.
+9. Value Chain.
+10. Lean Management.
+11. PDCA.
+12. 5 Whys.
+13. Fishbone.
+14. Pareto.
+15. RACI.
+16. BPMN.
+17. ISO 9001 reference framework.
+18. ISO 31000 reference framework.
+19. COSO reference framework.
+20. PMI project management practices.
+21. APQC Process Classification Framework.
+
+Gunakan istilah EOS-inspired untuk pendekatan yang terinspirasi EOS. Jangan mengklaim aplikasi sebagai produk resmi, tersertifikasi, atau berlisensi EOS tanpa hak yang sesuai.
+
+## 4.2. Framework Composition
+
+Pengguna harus dapat:
+
+- Memilih framework.
+- Mengaktifkan komponen.
+- Menonaktifkan komponen.
+- Menggabungkan framework.
+- Mengubah urutan implementasi.
+- Menentukan bobot.
+- Menghubungkan framework dengan KPI.
+- Menghubungkan framework dengan proses.
+- Menentukan owner.
+- Membuat assessment.
+- Mengukur maturity.
+- Melihat implementation gap.
+
+## 4.3. Framework Crosswalk
+
+Sediakan pemetaan antar-framework.
+
+Contoh:
+
+| Kebutuhan | Framework |
+|---|---|
+| Strategic direction | Vision / Strategy |
+| Strategic measurement | Balanced Scorecard |
+| Goal execution | OKR |
+| Quarterly priorities | EOS-inspired Rocks |
+| Policy deployment | Hoshin Kanri |
+| Problem solving | 5 Whys / A3 / Fishbone |
+| Process management | BPMN / APQC |
+| Risk management | ISO 31000 / COSO |
+| Quality improvement | PDCA / DMAIC |
+
+Crosswalk harus dapat dikonfigurasi dan tidak boleh mengasumsikan bahwa semua framework memiliki konsep yang identik.
+
+---
+
+# BAGIAN V — INTEGRATED BUSINESS PROCESS
+
+Bangun hubungan antar-domain berikut.
+
+## 5.1. Business Foundation to Strategy
+
+Business Foundation menjadi sumber data untuk:
+
+- Industry selection.
+- Business model.
+- Capability assessment.
+- Maturity assessment.
+- Strategic positioning.
+
+## 5.2. Industry Intelligence to Business Model
+
+Industry Intelligence menyediakan:
+
+- Market assumptions.
+- Customer segments.
+- Competitor benchmarks.
+- Industry risks.
+- Growth opportunities.
+- Pricing references.
+
+Data tersebut dapat digunakan dalam Business Model Design.
+
+## 5.3. Strategy to Planning
+
+Strategic Objectives harus dapat diturunkan menjadi:
+
+- Annual objectives.
+- Quarterly priorities.
+- Department plans.
+- Projects.
+- Budgets.
+- Workforce plans.
+- Operational plans.
+
+## 5.4. Planning to Finance
+
+Setiap rencana dapat memiliki:
+
+- Budget.
+- Revenue target.
+- Cost estimate.
+- Capital requirements.
+- Cash flow impact.
+- Resource requirements.
+
+## 5.5. Finance to Accounting
+
+Financial Management harus dapat menggunakan data dari Accounting & Cost Management.
+
+Sediakan integrasi untuk:
+
+- General Ledger.
+- Accounts Receivable.
+- Accounts Payable.
+- Cash and Bank.
+- Inventory Accounting.
+- Fixed Assets.
+- Cost Centers.
+- Cost Objects.
+
+## 5.6. Sales, Marketing and Customer Integration
+
+Hubungkan:
+
+Marketing Campaign → Lead → Prospect → Opportunity → Quotation → Contract Reference → Sales Performance → Customer Management.
+
+Jangan mengasumsikan bahwa semua bisnis membutuhkan CRM atau ERP penuh. Modul harus dapat digunakan secara mandiri maupun terintegrasi.
+
+## 5.7. Strategy to Operations
+
+Strategic Initiatives dapat dihubungkan dengan:
+
+- Operational Plans.
+- Process.
+- SOP.
+- Workflows.
+- Operational KPIs.
+- Projects.
+- Resources.
+
+## 5.8. KPI to Issue Resolution
+
+Ketika KPI melampaui threshold yang ditetapkan:
+
+1. Sistem mendeteksi deviasi.
+2. Sistem mengidentifikasi periode dan indikator terkait.
+3. Sistem menampilkan sumber data.
+4. Pengguna dapat membuat Issue.
+5. Issue dapat dianalisis menggunakan RCA.
+6. Corrective Action ditetapkan.
+7. Owner dan deadline ditentukan.
+8. Efektivitas tindakan dievaluasi.
+9. KPI dipantau kembali.
+
+Notifikasi otomatis tidak boleh secara otomatis mengubah data transaksi atau melakukan approval.
+
+## 5.9. Audit to Improvement
+
+Audit Finding harus dapat dihubungkan dengan:
+
+- Risk.
+- Control.
+- SOP.
+- Process.
+- KPI.
+- Issue.
+- Corrective Action.
+- Improvement Roadmap.
+
+---
+
+# BAGIAN VI — CENTRALIZED FORMULA & CALCULATION ENGINE
+
+## 6.1. Formula Registry
+
+Buat mesin formula terpusat.
+
+Setiap formula memiliki:
+
+- Formula code.
+- Formula name.
+- Description.
+- Category.
+- Expression.
+- Variables.
+- Unit.
+- Currency.
+- Period.
+- Dimensions.
+- Formula version.
+- Effective date.
+- Validation rule.
+- Rounding rule.
+- Dependencies.
+- Owner.
+- Approval status.
+
+## 6.2. Formula Engine Requirements
+
+Wajib mendukung:
+
+- Formula parsing.
+- Formula validation.
+- Variable validation.
+- Data type validation.
+- Unit validation.
+- Formula dependency graph.
+- Circular dependency detection.
+- Calculation execution.
+- Calculation history.
+- Calculation audit.
+- Version control.
+- Error handling.
+- Recalculation.
+- Result lineage.
+
+Jangan menggunakan arbitrary `eval()` atau mengeksekusi kode bebas yang diberikan pengguna.
+
+Gunakan expression parser atau DSL yang dibatasi dan aman.
+
+## 6.3. Formula Library
+
+Sediakan formula dasar berikut dan perluas berdasarkan kebutuhan setiap domain.
+
+**Financial:**
+
+- Gross Profit = Revenue - COGS.
+- Gross Profit Margin = Gross Profit / Revenue × 100%.
+- Operating Profit = Gross Profit - Operating Expenses.
+- Net Profit Margin = Net Profit / Revenue × 100%.
+- Current Ratio = Current Assets / Current Liabilities.
+- Debt to Equity = Total Debt / Total Equity.
+- Return on Assets = Net Income / Average Total Assets.
+- Return on Equity = Net Income / Average Equity.
+- Working Capital = Current Assets - Current Liabilities.
+
+**Cost:**
+
+- Contribution Margin = Revenue - Variable Costs.
+- Contribution Margin Ratio = Contribution Margin / Revenue.
+- BEP Units = Fixed Costs / (Selling Price - Variable Cost per Unit).
+- BEP Revenue = Fixed Costs / Contribution Margin Ratio.
+- Unit Cost = Total Cost / Total Units.
+- Cost Variance = Actual Cost - Standard Cost.
+
+**Sales and Marketing:**
+
+- Conversion Rate = Conversions / Leads × 100%.
+- CAC = Acquisition Cost / New Customers.
+- ROAS = Advertising Revenue / Advertising Spend.
+- Marketing ROI = (Marketing Benefit - Marketing Cost) / Marketing Cost × 100%.
+
+**Customer:**
+
+- Retention Rate.
+- Churn Rate.
+- Customer Lifetime Value.
+- Average Revenue per Customer.
+- Customer Acquisition Payback.
+
+**People:**
+
+- Employee Turnover.
+- Absenteeism.
+- Training Completion.
+- Workforce Productivity.
+
+**Operations:**
+
+- Capacity Utilization.
+- Productivity.
+- Defect Rate.
+- Yield.
+- Downtime.
+- On-Time Delivery.
+
+**Project:**
+
+- Planned Progress.
+- Actual Progress.
+- Schedule Variance.
+- Cost Variance.
+- Budget Utilization.
+
+**KPI:**
+
+Sediakan perhitungan pencapaian yang mempertimbangkan arah KPI.
+
+Untuk higher-is-better, lower-is-better, within-range, dan milestone, gunakan metode pengukuran yang sesuai. Jangan menggunakan `actual / target` secara universal.
+
+## 6.4. Financial Precision
+
+- Gunakan PostgreSQL NUMERIC/DECIMAL.
+- Jangan menggunakan floating point untuk perhitungan uang.
+- Terapkan currency precision.
+- Terapkan rounding rules.
+- Simpan calculation input dan output.
+- Simpan formula version yang digunakan.
+- Simpan timestamp perhitungan.
+
+---
+
+# BAGIAN VII — DATABASE MASTER ARCHITECTURE
+
+## 7.1. Database Design
+
+Gunakan PostgreSQL sebagai database utama.
+
+Gunakan schema separation secara logis, misalnya:
+
+- `core`
+- `identity`
+- `business`
+- `industry`
+- `framework`
+- `strategy`
+- `planning`
+- `people`
+- `finance`
+- `accounting`
+- `sales`
+- `marketing`
+- `customer`
+- `operations`
+- `process`
+- `performance`
+- `execution`
+- `issues`
+- `risk`
+- `technology`
+- `growth`
+- `learning`
+- `intelligence`
+- `platform`
+
+Pemilihan schema harus konsisten dengan framework dan tooling yang digunakan. Jangan membuat struktur schema yang tidak kompatibel dengan Supabase atau migration tooling.
+
+## 7.2. Minimum Database Entities
+
+Rancang tabel yang sesuai untuk seluruh domain.
+
+**Core and Identity:**
+
+- organizations
+- companies
+- subsidiaries
+- branches
+- business_units
+- departments
+- teams
+- users
+- memberships
+- roles
+- permissions
+- user_roles
+- role_permissions
+
+**Business Foundation:**
+
+- company_profiles
+- company_legal_entities
+- business_classifications
+- business_models
+- business_lifecycle_records
+- business_resources
+- business_capabilities
+- maturity_assessments
+- company_documents
+
+**Industry Intelligence:**
+
+- industries
+- industry_profiles
+- market_segments
+- market_research
+- customer_personas
+- competitors
+- competitor_benchmarks
+- industry_benchmarks
+- pestel_assessments
+- five_forces_assessments
+- swot_assessments
+- value_chains
+- industry_trends
+- regulatory_requirements
+- market_entry_analyses
+
+**Business Model:**
+
+- business_model_canvases
+- bmc_components
+- value_propositions
+- customer_segments
+- revenue_streams
+- cost_architectures
+- pricing_models
+- unit_economics
+- product_catalog
+- service_catalog
+- sales_channels
+- partnerships
+- business_assumptions
+- validation_experiments
+
+**Strategy and Planning:**
+
+- visions
+- missions
+- core_values
+- strategic_analyses
+- strategic_objectives
+- objective_relationships
+- strategy_maps
+- strategic_initiatives
+- strategy_versions
+- business_plans
+- planning_periods
+- departmental_plans
+- budget_plans
+- resource_allocations
+- scenarios
+- planning_assumptions
+
+**People:**
+
+- positions
+- job_descriptions
+- employee_records
+- competencies
+- competency_assessments
+- workforce_plans
+- recruitment_records
+- onboarding_records
+- performance_reviews
+- training_records
+- compensation_records
+- succession_plans
+
+**Finance and Accounting:**
+
+- financial_periods
+- budgets
+- budget_lines
+- forecasts
+- forecast_lines
+- cash_accounts
+- cash_transactions
+- receivables
+- payables
+- chart_of_accounts
+- journal_entries
+- journal_lines
+- accounting_periods
+- cost_centers
+- profit_centers
+- cost_objects
+- cost_allocations
+- cost_drivers
+- cost_variances
+- fixed_assets
+- inventory_valuations
+- reconciliations
+
+**Sales, Marketing, Customer:**
+
+- leads
+- prospects
+- opportunities
+- sales_pipeline_stages
+- quotations
+- proposals
+- contracts
+- sales_activities
+- sales_targets
+- commissions
+- campaigns
+- campaign_channels
+- campaign_costs
+- campaign_results
+- customers
+- customer_interactions
+- customer_complaints
+- customer_feedback
+- customer_segments
+- customer_lifecycle_events
+
+**Operations:**
+
+- operational_plans
+- resources
+- suppliers
+- procurement_records
+- inventory_items
+- inventory_movements
+- production_orders
+- service_orders
+- quality_inspections
+- maintenance_records
+- warehouse_records
+- logistics_records
+- industry_extension_records
+
+**Process and SOP:**
+
+- processes
+- process_hierarchies
+- process_steps
+- process_relationships
+- process_maps
+- process_versions
+- sops
+- sop_versions
+- work_instructions
+- policies
+- process_owners
+- process_approvals
+- process_audits
+
+**Performance:**
+
+- kpi_definitions
+- kpi_formulas
+- kpi_targets
+- kpi_actuals
+- scorecards
+- scorecard_items
+- performance_reviews
+- performance_variances
+- kpi_benchmarks
+
+**Execution:**
+
+- projects
+- project_charters
+- project_portfolios
+- work_breakdown_structures
+- milestones
+- tasks
+- task_assignments
+- task_dependencies
+- project_budgets
+- project_risks
+- meeting_actions
+- quarterly_priorities
+
+**Issues:**
+
+- issues
+- issue_categories
+- issue_priorities
+- root_cause_analyses
+- five_whys_records
+- fishbone_records
+- pareto_analyses
+- fmea_records
+- corrective_actions
+- preventive_actions
+- capa_records
+- effectiveness_reviews
+
+**Risk and Governance:**
+
+- risks
+- risk_assessments
+- risk_treatments
+- risk_appetites
+- controls
+- control_tests
+- compliance_requirements
+- contracts_governance
+- audit_plans
+- audit_engagements
+- audit_findings
+- audit_evidence
+- business_continuity_plans
+- incidents
+
+**Technology:**
+
+- technology_assets
+- applications
+- infrastructure_assets
+- integration_connections
+- api_registry
+- data_owners
+- data_classifications
+- data_quality_rules
+- security_incidents
+- access_reviews
+- it_service_records
+
+**Growth and Innovation:**
+
+- growth_opportunities
+- innovation_projects
+- product_development_projects
+- investment_cases
+- business_valuations
+- expansion_plans
+- franchise_plans
+- acquisition_analyses
+- exit_plans
+
+**Learning and Improvement:**
+
+- courses
+- learning_paths
+- learning_modules
+- learning_chapters
+- learning_topics
+- learning_materials
+- assessments
+- assessment_questions
+- learning_progress
+- lessons_learned
+- improvement_initiatives
+- improvement_roadmaps
+
+**Shared Platform:**
+
+- workflows
+- workflow_versions
+- workflow_instances
+- workflow_tasks
+- approvals
+- notifications
+- documents
+- document_versions
+- attachments
+- audit_logs
+- activity_logs
+- formula_definitions
+- formula_versions
+- calculation_runs
+- calculation_inputs
+- calculation_results
+- report_definitions
+- saved_views
+- system_settings
+- ai_conversations
+- ai_messages
+- ai_insights
+- ai_feedback
+- implementation_statuses
+
+Daftar ini merupakan minimum domain coverage, bukan alasan untuk membuat tabel duplikat. Normalisasikan tabel, gunakan foreign key, junction tables, dan relasi yang tepat.
+
+Untuk setiap tabel, definisikan:
+
+- Column name.
+- Data type.
+- Primary key.
+- Foreign key.
+- Unique constraints.
+- Not null constraints.
+- Default value.
+- Index.
+- Organization scope.
+- Audit fields.
+- Status.
+- Soft delete apabila relevan.
+
+Jangan menyimpan hubungan relasional utama sebagai array ID dalam JSONB.
+
+Gunakan JSONB hanya untuk data konfigurasi atau atribut fleksibel yang memang sesuai.
+
+---
+
+# BAGIAN VIII — API & BACKEND ARCHITECTURE
+
+## 8.1. API Standard
+
+Gunakan REST API dengan versioning:
+
+`/api/v1/{domain}/{resource}`
+
+Contoh:
+
+- `/api/v1/companies`
+- `/api/v1/business/profile`
+- `/api/v1/industry/analysis`
+- `/api/v1/business-model/canvas`
+- `/api/v1/frameworks`
+- `/api/v1/strategy/objectives`
+- `/api/v1/planning/business-plans`
+- `/api/v1/people/employees`
+- `/api/v1/finance/budgets`
+- `/api/v1/finance/forecasts`
+- `/api/v1/accounting/journals`
+- `/api/v1/sales/pipeline`
+- `/api/v1/marketing/campaigns`
+- `/api/v1/customers`
+- `/api/v1/operations`
+- `/api/v1/processes`
+- `/api/v1/performance/kpis`
+- `/api/v1/projects`
+- `/api/v1/issues`
+- `/api/v1/risks`
+- `/api/v1/technology`
+- `/api/v1/growth`
+- `/api/v1/audits`
+- `/api/v1/learning`
+- `/api/v1/ai/chat`
+- `/api/v1/reports`
+
+## 8.2. Backend Requirements
+
+Setiap API wajib mempunyai:
+
+- Authentication.
+- Authorization.
+- Input validation.
+- Output schema.
+- Error handling.
+- Pagination.
+- Filtering.
+- Sorting.
+- Search.
+- Rate limiting.
+- Idempotency untuk operasi yang sesuai.
+- Audit logging.
+- Transaction management.
+- Consistent response structure.
+
+Gunakan server-side validation. Jangan mengandalkan validasi frontend.
+
+## 8.3. Integration
+
+Dukung:
+
+- REST API.
+- Webhooks.
+- CSV import.
+- XLSX import.
+- Scheduled synchronization.
+- Manual data entry.
+- External accounting integration.
+- CRM integration.
+- ERP integration.
+- POS integration.
+- Business intelligence integration.
+
+Semua integrasi harus memiliki connection configuration, credentials management, synchronization history, error logs, retry handling, dan status monitoring.
+
+---
+
+# BAGIAN IX — WORKFLOW & APPROVAL ENGINE
+
+Bangun workflow engine yang dapat dikonfigurasi.
+
+Workflow harus dapat digunakan pada:
+
+- Strategic plan approval.
+- Budget approval.
+- Business plan approval.
+- Journal approval.
+- Procurement approval.
+- Sales quotation approval.
+- Contract approval.
+- SOP approval.
+- Project approval.
+- Corrective action approval.
+- Risk acceptance.
+- Audit finding closure.
+
+Fitur:
+
+- Workflow definition.
+- Workflow version.
+- Workflow stages.
+- Trigger.
+- Conditions.
+- Assigned approver.
+- Delegation.
+- Escalation.
+- Due date.
+- Approval history.
+- Rejection reason.
+- Resubmission.
+- Notification.
+- Workflow audit trail.
+
+Jangan membuat approval logic yang tersebar dan berbeda-beda tanpa standar.
+
+---
+
+# BAGIAN X — AI BUSINESS ASSISTANT
+
+## 10.1. Fungsi AI
+
+AI harus menjadi asisten bisnis kontekstual.
+
+Kemampuan:
+
+1. Business Q&A.
+2. Company profile analysis.
+3. Industry analysis.
+4. Market analysis.
+5. Competitor analysis.
+6. Business model analysis.
+7. Strategic analysis.
+8. Business planning assistance.
+9. Financial analysis.
+10. Cost analysis.
+11. Sales performance analysis.
+12. Marketing performance analysis.
+13. Customer analysis.
+14. Operational analysis.
+15. KPI interpretation.
+16. Root cause suggestions.
+17. Risk identification.
+18. Project analysis.
+19. SOP explanation.
+20. Audit assistance.
+21. Learning assistance.
+22. Management report drafting.
+
+## 10.2. Context-Aware AI
+
+AI harus memahami konteks:
+
+- Company.
+- Business unit.
+- Department.
+- User role.
+- Active financial period.
+- Strategic objectives.
+- KPI.
+- Business model.
+- Operational data.
+- Financial data.
+- Company documents.
+- Framework configuration.
+
+AI hanya boleh menggunakan data yang dapat diakses pengguna tersebut.
+
+## 10.3. RAG and Knowledge Base
+
+Sediakan retrieval system untuk:
+
+- Company documents.
+- SOP.
+- Policies.
+- Business reports.
+- Framework documentation.
+- Learning materials.
+- Historical assessments.
+- Internal knowledge base.
+
+AI harus menampilkan sumber data, tanggal data, asumsi, dan batasan analisis.
+
+## 10.4. AI Governance
+
+- AI tidak boleh melakukan approval keuangan secara otomatis.
+- AI tidak boleh mengubah posted accounting records.
+- AI tidak boleh mengubah kebijakan atau strategi tanpa persetujuan.
+- AI tidak boleh membaca data lintas perusahaan tanpa otorisasi.
+- AI tidak boleh mengarang data perusahaan.
+- AI harus membedakan fakta, estimasi, asumsi, dan rekomendasi.
+- AI harus memberikan penjelasan apabila data tidak cukup.
+
+---
+
+# BAGIAN XI — REPORTING & BUSINESS INTELLIGENCE
+
+Bangun reporting engine terpusat.
+
+## 11.1. Dashboard
+
+Sediakan dashboard untuk:
+
+- Executive.
+- Strategy.
+- Business Foundation.
+- Industry Intelligence.
+- Financial.
+- Accounting.
+- Cost Management.
+- Sales.
+- Marketing.
+- Customer.
+- Operations.
+- People.
+- KPI.
+- Projects.
+- Issues.
+- Risk.
+- Technology.
+- Growth.
+- Audit.
+
+## 11.2. Report Builder
+
+Pengguna dapat:
+
+- Memilih report type.
+- Memilih data source.
+- Memilih period.
+- Memilih company.
+- Memilih department.
+- Memilih dimension.
+- Memilih metric.
+- Menentukan grouping.
+- Menentukan filters.
+- Membuat comparison.
+- Menyimpan report.
+- Menjadwalkan report.
+- Mengekspor PDF.
+- Mengekspor Excel.
+- Mengekspor CSV.
+
+## 11.3. Report Integrity
+
+Setiap laporan harus mencantumkan:
+
+- Report title.
+- Company.
+- Reporting period.
+- Currency.
+- Source.
+- Generated date.
+- Formula reference.
+- Data completeness.
+- Prepared by.
+- Verified by.
+- Approval status apabila diperlukan.
+
+Sediakan drill-down dari ringkasan ke detail data sumber sesuai hak akses.
+
+---
+
+# BAGIAN XII — UX/UI & NAVIGATION
+
+## 12.1. Design Direction
+
+Gunakan gaya enterprise business platform:
+
+- Professional.
+- Clean.
+- Compact.
+- Minimalist.
+- Data-oriented.
+- Responsive.
+- Consistent.
+- Easy to navigate.
+
+Visual direction:
+
+- Primary: Navy Blue.
+- Secondary: Slate.
+- Background: White / Light Gray.
+- Accent: Blue.
+- Success: Green.
+- Warning: Amber.
+- Danger: Red.
+
+Typography:
+
+- Inter atau Geist.
+
+## 12.2. Main Navigation
+
+Susun sidebar dengan struktur:
+
+1. Executive Overview.
+2. Business Foundation.
+3. Industry Intelligence.
+4. Business Model.
+5. Vision & Strategy.
+6. Business Planning.
+7. Organization & People.
+8. Financial Management.
+9. Accounting & Cost.
+10. Sales Management.
+11. Marketing Management.
+12. Customer Management.
+13. Operations Management.
+14. Process & SOP.
+15. KPI & Performance.
+16. Execution & Projects.
+17. Issues & Problem Solving.
+18. Risk & Governance.
+19. Technology & Digital.
+20. Growth & Innovation.
+21. Audit & Improvement.
+22. Framework Center.
+23. Learning Center.
+24. AI Business Assistant.
+25. Reports & Analytics.
+26. Administration.
+
+Menu harus mengikuti permission pengguna.
+
+## 12.3. Reusable Components
+
+Bangun reusable UI components:
+
+- DataTable.
+- SearchableSelect.
+- FilterPanel.
+- MetricCard.
+- ChartPanel.
+- DashboardGrid.
+- FormBuilder.
+- DetailDrawer.
+- ConfirmationDialog.
+- ApprovalTimeline.
+- ActivityTimeline.
+- FileUploader.
+- FormulaEditor.
+- WorkflowDesigner.
+- ProcessDesigner.
+- OrganizationChart.
+- StrategyMap.
+- KanbanBoard.
+- GanttChart.
+- AuditHistory.
+- AIChatPanel.
+- EmptyState.
+- LoadingState.
+- ErrorState.
+
+## 12.4. UX Requirements
+
+- Semua tombol harus mempunyai aksi nyata.
+- Semua form harus memiliki validasi.
+- Setiap tabel harus mendukung search dan filter yang relevan.
+- Sediakan loading, empty, error, dan success states.
+- Sediakan breadcrumbs.
+- Sediakan global search.
+- Sediakan saved views.
+- Sediakan responsive layout.
+- Hindari halaman yang terlalu panjang tanpa struktur.
+- Gunakan progressive disclosure.
+- Tampilkan data source dan reporting period pada dashboard.
+
+---
+
+# BAGIAN XIII — SECURITY & DATA GOVERNANCE
+
+Wajib implementasikan:
+
+## 13.1. Authentication
+
+- Secure login.
+- Password reset.
+- Email verification.
+- Session management.
+- Login history.
+- MFA readiness.
+- SSO readiness.
+
+## 13.2. Authorization
+
+- Role-Based Access Control.
+- Permission-Based Access Control.
+- Company-level access.
+- Department-level access.
+- Resource-level access.
+- Record-level access.
+
+## 13.3. Database Security
+
+- Supabase RLS.
+- Organization isolation.
+- Company isolation.
+- Private storage.
+- Secure service-role handling.
+- No exposed credentials.
+- Server-side authorization.
+
+## 13.4. Audit Trail
+
+Catat:
+
+- Actor.
+- Organization.
+- Company.
+- Action.
+- Resource.
+- Timestamp.
+- Before value.
+- After value.
+- Request ID.
+- Source.
+- Result.
+
+Audit log tidak boleh dapat dimodifikasi oleh pengguna biasa.
+
+## 13.5. Data Governance
+
+Setiap data penting harus memiliki:
+
+- Data owner.
+- Data steward.
+- Data source.
+- Data classification.
+- Effective date.
+- Version.
+- Approval.
+- Audit history.
+
+---
+
+# BAGIAN XIV — DEVELOPMENT PHASES
+
+Implementasikan aplikasi dalam 16 fase berikut.
+
+Jangan menganggap seluruh fase sudah selesai hanya karena halaman atau menu sudah dibuat.
+
+## PHASE 01 — Core Architecture & Infrastructure
+
+- Project setup.
+- Frontend foundation.
+- Backend foundation.
+- Supabase connection.
+- Database architecture.
+- Authentication.
+- Authorization.
+- RBAC.
+- RLS.
+- Organization structure.
+- Shared UI.
+- API architecture.
+- Audit log.
+- Error handling.
+- Deployment configuration.
+
+**Completion:** aplikasi dapat login, terhubung ke database, mempunyai role, dan aman pada tingkat dasar.
+
+## PHASE 02 — Business Foundation & Industry Intelligence
+
+- Domain 01.
+- Domain 02.
+- Company profile.
+- Company structure.
+- Industry classification.
+- Business maturity.
+- Market analysis.
+- Competitor analysis.
+- SWOT.
+- PESTEL.
+- Five Forces.
+- Benchmarking.
+
+**Completion:** Business Foundation Profile dan Industry Intelligence Report dapat dibuat, disimpan, dan ditampilkan.
+
+## PHASE 03 — Business Model & Framework Engine
+
+- Domain 03.
+- Framework Center.
+- Framework Library.
+- Framework Configuration.
+- Framework Versioning.
+- Framework Assessment.
+- Framework Mapping.
+- Composite Framework.
+- Formula foundation.
+
+**Completion:** pengguna dapat mengonfigurasi framework dan membuat Business Model Blueprint.
+
+## PHASE 04 — Vision & Strategic Management
+
+- Domain 04.
+- Vision.
+- Mission.
+- Strategic Analysis.
+- Corporate Strategy.
+- Business Strategy.
+- Functional Strategy.
+- Objectives.
+- Strategy Map.
+- Strategic Initiatives.
+- Strategy Versioning.
+
+**Completion:** strategi perusahaan dapat dibuat, dihubungkan, dan dievaluasi.
+
+## PHASE 05 — Business Planning
+
+- Domain 05.
+- Long-term Plan.
+- Three-year Plan.
+- Annual Plan.
+- Quarterly Plan.
+- Monthly Plan.
+- Department Plan.
+- Financial Plan.
+- Sales Plan.
+- Marketing Plan.
+- Workforce Plan.
+- CapEx Plan.
+- Budget Planning.
+- Scenario Planning.
+
+**Completion:** Integrated Business Plan tersedia dan terhubung dengan strategi serta anggaran.
+
+## PHASE 06 — Organization & People
+
+- Domain 06.
+- Organization Structure.
+- Organization Chart.
+- Accountability Chart.
+- Position.
+- Job Description.
+- RACI.
+- Workforce.
+- Recruitment.
+- Competency.
+- Employee KPI.
+- Training.
+- Compensation.
+- Succession.
+
+**Completion:** struktur organisasi dan People Scorecard berfungsi.
+
+## PHASE 07 — Financial Management
+
+- Domain 07.
+- Budget.
+- Forecast.
+- Cash Flow.
+- Working Capital.
+- AR Monitoring.
+- AP Monitoring.
+- Profitability.
+- Financial Ratios.
+- Investment Appraisal.
+- Treasury.
+- Consolidation.
+- Financial Scenario.
+
+**Completion:** Integrated Financial Management Dashboard dapat dihitung dari data yang tersimpan.
+
+## PHASE 08 — Accounting & Cost Management
+
+- Domain 08.
+- Chart of Accounts.
+- General Ledger.
+- Journals.
+- AR.
+- AP.
+- Cash and Bank.
+- Fixed Assets.
+- Inventory Accounting.
+- Accrual.
+- Revenue Recognition.
+- Financial Statements.
+- Closing.
+- Cost Centers.
+- Cost Objects.
+- Costing Methods.
+- Cost Allocation.
+- Variance Analysis.
+- Customer Profitability.
+
+**Completion:** accounting dan cost engine tervalidasi melalui pengujian transaksi dan rekonsiliasi.
+
+## PHASE 09 — Sales, Marketing & Customer
+
+- Domain 09.
+- Domain 10.
+- Domain 11.
+- Sales Pipeline.
+- Lead Management.
+- Quotation.
+- Sales Forecast.
+- Campaign Management.
+- Marketing ROI.
+- Customer 360.
+- Customer Service.
+- Complaint Management.
+- Retention.
+- Churn.
+- Customer Profitability.
+
+**Completion:** Sales, Marketing, dan Customer Dashboard terintegrasi.
+
+## PHASE 10 — Operations & Process Management
+
+- Domain 12.
+- Domain 13.
+- General Operations.
+- Industry Extensions.
+- Procurement.
+- Supplier.
+- Inventory.
+- Production.
+- Service Delivery.
+- Quality.
+- Maintenance.
+- Logistics.
+- BPMN.
+- SOP.
+- Document Control.
+- Workflow.
+
+**Completion:** Operational Management System dan SOP Repository berfungsi.
+
+## PHASE 11 — KPI & Performance Engine
+
+- Domain 14.
+- KPI Library.
+- KPI Dictionary.
+- KPI Builder.
+- Formula Engine.
+- Corporate Scorecard.
+- Department Scorecard.
+- Individual Scorecard.
+- BSC.
+- OKR.
+- EOS-inspired Scorecard.
+- Target.
+- Actual.
+- Variance.
+- Performance Review.
+- Benchmarking.
+
+**Completion:** KPI dihitung menggunakan formula yang tervalidasi dan mempunyai data lineage.
+
+## PHASE 12 — Execution & Project Management
+
+- Domain 15.
+- Strategic Initiative.
+- Quarterly Priority.
+- Project Portfolio.
+- Project Charter.
+- WBS.
+- Milestone.
+- Task.
+- Sprint.
+- Dependencies.
+- Resource Assignment.
+- Budget.
+- Project Monitoring.
+- Weekly Execution.
+
+**Completion:** strategi dapat dilacak sampai ke aktivitas pelaksanaan.
+
+## PHASE 13 — Issues & Problem Solving
+
+- Domain 16.
+- Issue Register.
+- Prioritization.
+- Root Cause Analysis.
+- 5 Whys.
+- Fishbone.
+- Pareto.
+- FMEA.
+- A3.
+- IDS-inspired.
+- CAPA.
+- Effectiveness Review.
+
+**Completion:** Issue Resolution & Improvement Register berfungsi dan dapat dihubungkan dengan KPI.
+
+## PHASE 14 — Risk & Governance
+
+- Domain 17.
+- Corporate Governance.
+- Enterprise Risk.
+- Risk Register.
+- Risk Assessment.
+- Risk Treatment.
+- Internal Control.
+- Compliance.
+- Legal Management.
+- Contract Governance.
+- Internal Audit.
+- Fraud Risk.
+- Business Continuity.
+- Crisis Management.
+- Incident Management.
+
+**Completion:** Enterprise Risk & Governance Dashboard berfungsi dengan audit trail.
+
+## PHASE 15 — Technology, AI & Business Intelligence
+
+- Domain 18.
+- Domain 19.
+- AI Business Assistant.
+- RAG.
+- AI Governance.
+- Technology Management.
+- Integration Management.
+- Growth Portfolio.
+- Innovation Pipeline.
+- Business Valuation.
+- Investment Evaluation.
+- Reporting Engine.
+- Dynamic Reports.
+- Executive Analytics.
+
+**Completion:** AI dapat memberikan analisis berbasis data yang diizinkan dan seluruh laporan memiliki sumber yang dapat ditelusuri.
+
+## PHASE 16 — Audit, Learning & Enterprise Finalization
+
+- Domain 20.
+- Enterprise Business Audit.
+- Maturity Assessment.
+- Process Audit.
+- Financial Audit Readiness.
+- KPI Audit.
+- Strategy Audit.
+- SOP Compliance.
+- Knowledge Management.
+- Learning Management.
+- PDCA.
+- DMAIC.
+- Kaizen.
+- Improvement Roadmap.
+- Security Audit.
+- Performance Audit.
+- UAT.
+- Production Release.
+
+**Completion:** seluruh 20 domain terintegrasi, lolos pengujian, dan siap digunakan.
+
+---
+
+# BAGIAN XV — PHASE IMPLEMENTATION CHECKLIST
+
+## 15.1. Implementation Status
+
+Setiap modul dan submodul wajib memiliki status:
+
+- Not Started.
+- In Development.
+- Implemented.
+- Active.
+- Verified.
+- Blocked.
+- Deprecated.
+
+Definisi:
+
+| Status | Definisi |
+|---|---|
+| Not Started | Belum dikembangkan |
+| In Development | Sedang dikembangkan |
+| Implemented | Implementasi kode sudah tersedia |
+| Active | Fungsi berjalan dan dapat digunakan |
+| Verified | Lolos pengujian dan verifikasi |
+| Blocked | Terhambat dependensi atau masalah |
+| Deprecated | Tidak lagi direkomendasikan atau digunakan |
+
+Jangan menyamakan Implemented dengan Verified.
+
+## 15.2. Checklist per Modul
+
+Setiap modul harus mempunyai checklist:
+
+**A. Requirement**
+- Business requirements.
+- Functional requirements.
+- Non-functional requirements.
+- Business rules.
+- Acceptance criteria.
+
+**B. Database**
+- Tables.
+- Columns.
+- Relationships.
+- Constraints.
+- Indexes.
+- Migrations.
+- RLS.
+- Seed data.
+
+**C. Backend**
+- Services.
+- API.
+- Validation.
+- Authorization.
+- Error handling.
+- Transactions.
+
+**D. Frontend**
+- Pages.
+- Forms.
+- Tables.
+- Dashboard.
+- Interactions.
+- Responsive design.
+- Loading states.
+
+**E. Workflow**
+- Status transitions.
+- Approval.
+- Notifications.
+- Audit trail.
+
+**F. Integration**
+- Internal domain integration.
+- External integration.
+- Data synchronization.
+- Error handling.
+
+**G. Testing**
+- Unit tests.
+- Integration tests.
+- API tests.
+- Database tests.
+- E2E tests.
+- Security tests.
+- UAT.
+
+**H. Release**
+- Documentation.
+- Deployment.
+- Monitoring.
+- Backup.
+- Recovery.
+- Release approval.
+
+## 15.3. Phase Tracking Database
+
+Sediakan tabel implementasi yang dapat mencatat:
+
+- phase_code.
+- domain_code.
+- module_code.
+- submodule_code.
+- implementation_status.
+- database_status.
+- backend_status.
+- frontend_status.
+- workflow_status.
+- integration_status.
+- security_status.
+- test_status.
+- completion_percentage.
+- evidence_reference.
+- blockers.
+- reviewer.
+- approval_date.
+- updated_at.
+
+Checklist harus tersimpan di database, bukan hanya menggunakan state lokal frontend.
+
+## 15.4. Completion Calculation
+
+Completion percentage harus dihitung berdasarkan checklist yang relevan dan berbobot.
+
+Contoh bobot:
+
+| Komponen | Bobot |
+|---|---:|
+| Requirement | 10% |
+| Database | 15% |
+| Backend | 20% |
+| Frontend | 15% |
+| Workflow | 10% |
+| Integration | 10% |
+| Testing | 15% |
+| Release | 5% |
+| Total | 100% |
+
+Status Verified hanya dapat diberikan setelah kriteria wajib terpenuhi dan bukti pengujian tersedia.
+
+---
+
+# BAGIAN XVI — QUALITY ASSURANCE & ACCEPTANCE CRITERIA
+
+## 16.1. Testing Strategy
+
+Gunakan:
+
+- Unit Testing.
+- Integration Testing.
+- API Testing.
+- Database Testing.
+- RLS Testing.
+- End-to-End Testing.
+- Regression Testing.
+- Security Testing.
+- Performance Testing.
+- User Acceptance Testing.
+- Backup and Recovery Testing.
+
+Tool dapat menggunakan Vitest, Playwright, PostgreSQL test environment, Lighthouse, k6, dan static analysis sesuai kompatibilitas repository.
+
+## 16.2. Business Logic Testing
+
+Uji seluruh formula dan workflow penting.
+
+Contoh:
+
+- Journal debit-credit balance.
+- Accounting period validation.
+- Budget versus actual.
+- Cash flow projection.
+- Cost allocation.
+- Contribution margin.
+- Break-even point.
+- KPI achievement.
+- Project progress.
+- Risk scoring.
+- Customer retention.
+- Sales conversion.
+
+## 16.3. Security Testing
+
+Pastikan:
+
+- Tidak ada cross-company data leakage.
+- Tidak ada akses API tanpa izin.
+- RLS berjalan pada database.
+- Frontend tidak menjadi satu-satunya lapisan keamanan.
+- File bersifat private sesuai kebutuhan.
+- AI mematuhi permission pengguna.
+- Secret tidak terekspos.
+- Audit log tidak dapat diubah pengguna biasa.
+
+## 16.4. Acceptance Criteria
+
+Sistem dinyatakan layak apabila:
+
+1. Seluruh 20 domain tersedia sesuai phase.
+2. Semua modul memiliki struktur dan fungsi sesuai kebutuhan.
+3. Seluruh submodul telah tercatat dalam implementation registry.
+4. Data tersimpan secara permanen.
+5. Tidak ada fitur inti yang hanya berupa dummy UI.
+6. API terhubung dengan database.
+7. Hak akses diterapkan pada backend dan database.
+8. Formula telah diuji.
+9. Workflow berjalan.
+10. Dashboard menggunakan data aktual dari database.
+11. Laporan dapat ditelusuri ke sumbernya.
+12. Integrasi antar-domain berfungsi.
+13. AI mengikuti batasan akses.
+14. Tidak ada critical security issue.
+15. Pengujian utama lulus.
+16. Dokumentasi tersedia.
+17. Deployment berhasil.
+18. Backup dan recovery telah diuji.
+
+---
+
+# BAGIAN XVII — MASTER DEVELOPMENT EXECUTION INSTRUCTIONS
+
+Ikuti instruksi berikut ketika mulai mengerjakan repository.
+
+## 17.1. Repository Audit First
+
+Sebelum mengubah kode:
+
+1. Identifikasi framework.
+2. Identifikasi folder structure.
+3. Identifikasi package manager.
+4. Identifikasi existing routes.
+5. Identifikasi existing API.
+6. Identifikasi database configuration.
+7. Identifikasi Supabase connection.
+8. Identifikasi existing schema.
+9. Identifikasi authentication.
+10. Identifikasi existing components.
+11. Identifikasi existing modules.
+12. Identifikasi existing business logic.
+13. Identifikasi deployment configuration.
+14. Identifikasi error.
+15. Identifikasi fitur yang sudah tersedia.
+
+Buat laporan:
+
+- Existing architecture.
+- Existing modules.
+- Existing features.
+- Working features.
+- Incomplete features.
+- Broken features.
+- Missing features.
+- Technical debt.
+- Integration gaps.
+- Security gaps.
+
+Jangan mengasumsikan semua fitur belum tersedia.
+
+## 17.2. Existing Code Preservation
+
+Jika terdapat fitur yang sudah berfungsi:
+
+- Pertahankan.
+- Audit.
+- Perbaiki apabila diperlukan.
+- Integrasikan dengan arsitektur baru.
+
+Jangan membuat duplikasi modul.
+
+Jangan menghapus tabel, route, atau fungsi yang sudah dipakai tanpa pemeriksaan dependensi dan migration plan.
+
+Jangan mengganti teknologi secara keseluruhan hanya untuk mempermudah implementasi.
+
+## 17.3. Implementation Rules
+
+Untuk setiap fase:
+
+1. Audit kebutuhan.
+2. Audit repository.
+3. Tentukan modul yang akan dikerjakan.
+4. Periksa dependensi.
+5. Rancang database.
+6. Buat migration.
+7. Buat backend.
+8. Buat API.
+9. Implementasikan authorization.
+10. Implementasikan frontend.
+11. Implementasikan workflow.
+12. Implementasikan formula.
+13. Integrasikan domain.
+14. Buat testing.
+15. Jalankan testing.
+16. Perbaiki error.
+17. Audit security.
+18. Perbarui implementation checklist.
+19. Buat dokumentasi.
+20. Buat laporan hasil fase.
+
+Jangan menyatakan pekerjaan selesai apabila masih ada fungsi inti yang tidak berjalan.
+
+## 17.4. Error Handling
+
+Jika menemukan error:
+
+- Identifikasi root cause.
+- Temukan lokasi kode penyebab.
+- Identifikasi dampak terhadap modul lain.
+- Perbaiki akar masalah.
+- Jalankan test terkait.
+- Jalankan regression test.
+- Pastikan tidak muncul error baru.
+
+Jangan menyembunyikan error menggunakan fallback yang membuat data salah terlihat normal.
+
+## 17.5. Migration Safety
+
+Sebelum database migration:
+
+- Audit schema.
+- Periksa existing records.
+- Periksa foreign keys.
+- Periksa dependencies.
+- Buat migration reversible jika memungkinkan.
+- Hindari destructive migration tanpa persetujuan.
+- Sediakan backup strategy.
+- Uji pada environment terpisah.
+
+Jangan melakukan reset database produksi secara otomatis.
+
+## 17.6. Documentation Deliverables
+
+Setiap fase harus menghasilkan:
+
+- Phase implementation report.
+- Module documentation.
+- Database schema documentation.
+- API documentation.
+- Business rules documentation.
+- Formula documentation.
+- Workflow documentation.
+- Permission documentation.
+- Testing report.
+- Known issues.
+- Deployment notes.
+- Updated checklist.
+
+---
+
+# BAGIAN XVIII — FINAL MASTER COMMAND
+
+Mulai pembangunan EBOS berdasarkan seluruh spesifikasi di atas.
+
+**Prioritas utama adalah membangun sistem bisnis yang benar-benar terintegrasi, bukan sekadar menghasilkan banyak halaman.**
+
+Ketentuan final:
+
+1. Pertahankan seluruh 20 domain.
+2. Pertahankan semua modul dan submodul.
+3. Jangan menghilangkan fungsi penting.
+4. Jangan membuat menu yang tidak mempunyai implementasi.
+5. Jangan membuat data dummy sebagai pengganti data operasional.
+6. Gunakan dummy data hanya untuk seed/demo yang diberi label jelas.
+7. Pastikan seluruh form tersimpan ke database.
+8. Pastikan dashboard menggunakan data yang relevan.
+9. Pastikan seluruh formula memiliki perhitungan yang benar.
+10. Pastikan seluruh modul mempunyai business rules.
+11. Pastikan hubungan antar-domain berfungsi.
+12. Pastikan sistem mendukung konfigurasi berdasarkan jenis usaha.
+13. Pastikan framework dapat dipilih dan dikombinasikan.
+14. Pastikan AI memahami konteks bisnis dan permission.
+15. Pastikan keamanan diterapkan pada backend dan database.
+16. Pastikan setiap fase dapat diaudit.
+17. Pastikan status implementasi dapat diperiksa.
+18. Pastikan fitur yang sudah ada tidak dibuat ulang.
+19. Pastikan tidak terjadi regresi terhadap fitur sebelumnya.
+20. Pastikan deployment dapat digunakan secara nyata.
+
+## Perintah Eksekusi Pertama
+
+JANGAN langsung membangun semua modul sekaligus.
+
+Mulai dengan:
+
+**STEP 1 — COMPLETE REPOSITORY & SYSTEM AUDIT**
+
+Hasilkan laporan audit lengkap mengenai kondisi repository dan kesiapan implementasi EBOS.
+
+**STEP 2 — FINAL TECHNICAL IMPLEMENTATION PLAN**
+
+Buat rencana implementasi berdasarkan 16 fase, dependensi antar-domain, database, API, workflow, dan integrasi.
+
+**STEP 3 — MASTER MODULE REGISTRY**
+
+Buat registry seluruh 20 domain, seluruh modul, dan seluruh submodul beserta kode unik, dependensi, status, dan acceptance criteria.
+
+**STEP 4 — DATABASE & ARCHITECTURE VALIDATION**
+
+Validasi desain database, relasi, migration strategy, authorization, RLS, dan API architecture.
+
+**STEP 5 — PHASE 01 IMPLEMENTATION**
+
+Mulai implementasi Phase 01 setelah audit dan rancangan teknis tersedia.
+
+Setelah Phase 01 selesai, lakukan testing, security audit, integration audit, dan perbarui checklist sebelum melanjutkan Phase 02.
+
+Lanjutkan secara berurutan sampai Phase 16.
+
+**FINAL OBJECTIVE:**
+
+Menghasilkan EBOS sebagai Universal Enterprise Business Operating System untuk SME yang mampu mengintegrasikan identitas bisnis, analisis industri, model bisnis, strategi, perencanaan, keuangan, akuntansi, SDM, pemasaran, penjualan, pelanggan, operasional, proses, KPI, eksekusi, risiko, teknologi, pertumbuhan, audit, dan pembelajaran dalam satu sistem manajemen bisnis yang terukur, terstruktur, fleksibel, dapat dikonfigurasi, dan dapat dikembangkan secara berkelanjutan.

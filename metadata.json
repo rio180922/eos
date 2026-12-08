@@ -1,0 +1,6 @@
+{
+  "name": "EBOS — Enterprise Business Operating System",
+  "description": "Universal SME Business Management, Strategy, Finance, Operations & Performance Platform across 20 integrated domains.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
