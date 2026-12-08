@@ -7,6 +7,14 @@ import {
   PhaseModuleRegistryItem,
 } from '../src/types/ebos';
 import { createInitialSeedDatabase } from './seedData';
+import { buildPresetScenariosForCompany } from './digitalTwinEngine';
+import { buildPresetWhatIfScenarios } from './whatIfEngine';
+import { seedProcessEventsForCompany } from './processMiningEngine';
+import {
+  DEFAULT_AGENT_DEFINITIONS,
+  DEFAULT_AGENT_MODEL_CONFIGS,
+  seedAiWorkforceForCompany,
+} from './aiWorkforceEngine';
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const DB_FILE = path.join(DATA_DIR, 'ebos-db.json');
@@ -27,11 +35,164 @@ export function loadDatabase(): EbosDatabase {
       const raw = fs.readFileSync(DB_FILE, 'utf-8');
       const parsed = JSON.parse(raw) as EbosDatabase;
       if (parsed && Array.isArray(parsed.companies) && parsed.companies.length > 0) {
+        let changed = false;
         if (!Array.isArray(parsed.curriculumProgress) || parsed.curriculumProgress.length === 0) {
           const seed = createInitialSeedDatabase();
           parsed.curriculumProgress = seed.curriculumProgress;
-          saveDatabase(parsed);
+          changed = true;
         }
+        if (!Array.isArray(parsed.twinScenarios) || parsed.twinScenarios.length === 0) {
+          parsed.twinScenarios = parsed.companies.flatMap((c) =>
+            buildPresetScenariosForCompany(`dt-model-${c.id}`, c.id, 'Hendra Wijaya')
+          );
+          changed = true;
+        }
+        if (!Array.isArray(parsed.twinSimulations)) {
+          parsed.twinSimulations = [];
+          changed = true;
+        }
+        if (!Array.isArray(parsed.twinVersions)) {
+          parsed.twinVersions = [];
+          changed = true;
+        }
+        if (!Array.isArray(parsed.twinHistory)) {
+          parsed.twinHistory = [];
+          changed = true;
+        }
+        if (!Array.isArray(parsed.whatIfScenarios) || parsed.whatIfScenarios.length === 0) {
+          parsed.whatIfScenarios = parsed.companies.flatMap((c) =>
+            buildPresetWhatIfScenarios(parsed, c.id, 'Hendra Wijaya')
+          );
+          changed = true;
+        }
+        if (!Array.isArray(parsed.whatIfVersions)) {
+          parsed.whatIfVersions = [];
+          changed = true;
+        }
+        if (!Array.isArray(parsed.whatIfApprovals)) {
+          parsed.whatIfApprovals = [];
+          changed = true;
+        }
+        if (!Array.isArray(parsed.whatIfParameterHistory)) {
+          parsed.whatIfParameterHistory = [];
+          changed = true;
+        }
+        if (!Array.isArray(parsed.processEvents) || parsed.processEvents.length === 0) {
+          parsed.processEvents = parsed.companies.flatMap((c) =>
+            seedProcessEventsForCompany(parsed, c.id)
+          );
+          changed = true;
+        }
+        if (!Array.isArray(parsed.processImprovementActions)) {
+          parsed.processImprovementActions = [];
+          changed = true;
+        }
+        if (typeof parsed.processRetentionDays !== 'number') {
+          parsed.processRetentionDays = 365;
+          changed = true;
+        }
+        if (!Array.isArray(parsed.predictiveRuns)) {
+          parsed.predictiveRuns = [];
+          changed = true;
+        }
+        if (!Array.isArray(parsed.predictiveModelVersions)) {
+          parsed.predictiveModelVersions = [];
+          changed = true;
+        }
+        if (!Array.isArray(parsed.predictiveAlertAcks)) {
+          parsed.predictiveAlertAcks = [];
+          changed = true;
+        }
+        if (!Array.isArray(parsed.predictiveAlertBridges)) {
+          parsed.predictiveAlertBridges = [];
+          changed = true;
+        }
+        if (!Array.isArray(parsed.graphVersions)) {
+          parsed.graphVersions = [];
+          changed = true;
+        }
+        if (!Array.isArray(parsed.graphSyncJobs)) {
+          parsed.graphSyncJobs = [];
+          changed = true;
+        }
+        if (!Array.isArray(parsed.graphQueryHistory)) {
+          parsed.graphQueryHistory = [];
+          changed = true;
+        }
+        if (typeof parsed.graphRetentionDays !== 'number') {
+          parsed.graphRetentionDays = 365;
+          changed = true;
+        }
+        if (!Array.isArray(parsed.agentDefinitions) || parsed.agentDefinitions.length === 0) {
+          parsed.agentDefinitions = structuredClone(DEFAULT_AGENT_DEFINITIONS);
+          changed = true;
+        }
+        if (!Array.isArray(parsed.agentModelConfigs) || parsed.agentModelConfigs.length === 0) {
+          parsed.agentModelConfigs = structuredClone(DEFAULT_AGENT_MODEL_CONFIGS);
+          changed = true;
+        }
+        if (!Array.isArray(parsed.agentTasks) || parsed.agentTasks.length === 0) {
+          const allTasks = [];
+          const allExecs = [];
+          const allCalls = [];
+          const allApprovals = [];
+          const allMems = [];
+          const allAudits = [];
+          for (const c of parsed.companies) {
+            const s = seedAiWorkforceForCompany(parsed, c.id);
+            allTasks.push(...s.tasks);
+            allExecs.push(...s.executions);
+            allCalls.push(...s.toolCalls);
+            allApprovals.push(...s.approvals);
+            allMems.push(...s.memories);
+            allAudits.push(...s.auditLogs);
+          }
+          parsed.agentTasks = allTasks;
+          parsed.agentExecutions = allExecs;
+          parsed.agentToolCalls = allCalls;
+          parsed.agentApprovals = allApprovals;
+          parsed.agentMemories = allMems;
+          parsed.agentAuditLogs = allAudits;
+          changed = true;
+        }
+        if (!Array.isArray(parsed.agentExecutions)) {
+          parsed.agentExecutions = [];
+          changed = true;
+        }
+        if (!Array.isArray(parsed.agentToolCalls)) {
+          parsed.agentToolCalls = [];
+          changed = true;
+        }
+        if (!Array.isArray(parsed.agentMemories)) {
+          parsed.agentMemories = [];
+          changed = true;
+        }
+        if (!Array.isArray(parsed.agentApprovals)) {
+          parsed.agentApprovals = [];
+          changed = true;
+        }
+        if (!Array.isArray(parsed.agentAuditLogs)) {
+          parsed.agentAuditLogs = [];
+          changed = true;
+        }
+        if (typeof parsed.agentKillSwitchActive !== 'boolean') {
+          parsed.agentKillSwitchActive = false;
+          changed = true;
+        }
+        if (typeof parsed.agentExecutionBudgetIdr !== 'number') {
+          parsed.agentExecutionBudgetIdr = 50_000_000;
+          changed = true;
+        }
+        if (Array.isArray(parsed.phaseRegistry)) {
+          const seedRef = createInitialSeedDatabase();
+          const existingIds = new Set(parsed.phaseRegistry.map((p) => p.id));
+          const missingPhases = seedRef.phaseRegistry.filter((p) => !existingIds.has(p.id));
+          if (missingPhases.length > 0) {
+            parsed.phaseRegistry.push(...missingPhases);
+            changed = true;
+          }
+        }
+        if (changed) saveDatabase(parsed);
         cachedDb = parsed;
         return cachedDb;
       }
@@ -40,6 +201,42 @@ export function loadDatabase(): EbosDatabase {
     }
   }
   const seeded = createInitialSeedDatabase();
+  seeded.twinScenarios = seeded.companies.flatMap((c) =>
+    buildPresetScenariosForCompany(`dt-model-${c.id}`, c.id, 'Hendra Wijaya')
+  );
+  seeded.twinSimulations = [];
+  seeded.twinVersions = [];
+  seeded.twinHistory = [];
+  seeded.whatIfScenarios = seeded.companies.flatMap((c) =>
+    buildPresetWhatIfScenarios(seeded, c.id, 'Hendra Wijaya')
+  );
+  seeded.whatIfVersions = [];
+  seeded.whatIfApprovals = [];
+  seeded.whatIfParameterHistory = [];
+  seeded.processEvents = seeded.companies.flatMap((c) =>
+    seedProcessEventsForCompany(seeded, c.id)
+  );
+  seeded.processImprovementActions = [];
+  seeded.processRetentionDays = 365;
+  seeded.predictiveRuns = [];
+  seeded.predictiveModelVersions = [];
+  seeded.predictiveAlertAcks = [];
+  seeded.predictiveAlertBridges = [];
+  seeded.graphVersions = [];
+  seeded.graphSyncJobs = [];
+  seeded.graphQueryHistory = [];
+  seeded.graphRetentionDays = 365;
+  seeded.agentDefinitions = structuredClone(DEFAULT_AGENT_DEFINITIONS);
+  seeded.agentModelConfigs = structuredClone(DEFAULT_AGENT_MODEL_CONFIGS);
+  const wfSeeded = seeded.companies.map((c) => seedAiWorkforceForCompany(seeded, c.id));
+  seeded.agentTasks = wfSeeded.flatMap((w) => w.tasks);
+  seeded.agentExecutions = wfSeeded.flatMap((w) => w.executions);
+  seeded.agentToolCalls = wfSeeded.flatMap((w) => w.toolCalls);
+  seeded.agentApprovals = wfSeeded.flatMap((w) => w.approvals);
+  seeded.agentMemories = wfSeeded.flatMap((w) => w.memories);
+  seeded.agentAuditLogs = wfSeeded.flatMap((w) => w.auditLogs);
+  seeded.agentKillSwitchActive = false;
+  seeded.agentExecutionBudgetIdr = 50_000_000;
   saveDatabase(seeded);
   return seeded;
 }
@@ -54,6 +251,42 @@ export function saveDatabase(db: EbosDatabase): void {
 
 export function resetToSeedDatabase(): EbosDatabase {
   const seeded = createInitialSeedDatabase();
+  seeded.twinScenarios = seeded.companies.flatMap((c) =>
+    buildPresetScenariosForCompany(`dt-model-${c.id}`, c.id, 'Hendra Wijaya')
+  );
+  seeded.twinSimulations = [];
+  seeded.twinVersions = [];
+  seeded.twinHistory = [];
+  seeded.whatIfScenarios = seeded.companies.flatMap((c) =>
+    buildPresetWhatIfScenarios(seeded, c.id, 'Hendra Wijaya')
+  );
+  seeded.whatIfVersions = [];
+  seeded.whatIfApprovals = [];
+  seeded.whatIfParameterHistory = [];
+  seeded.processEvents = seeded.companies.flatMap((c) =>
+    seedProcessEventsForCompany(seeded, c.id)
+  );
+  seeded.processImprovementActions = [];
+  seeded.processRetentionDays = 365;
+  seeded.predictiveRuns = [];
+  seeded.predictiveModelVersions = [];
+  seeded.predictiveAlertAcks = [];
+  seeded.predictiveAlertBridges = [];
+  seeded.graphVersions = [];
+  seeded.graphSyncJobs = [];
+  seeded.graphQueryHistory = [];
+  seeded.graphRetentionDays = 365;
+  seeded.agentDefinitions = structuredClone(DEFAULT_AGENT_DEFINITIONS);
+  seeded.agentModelConfigs = structuredClone(DEFAULT_AGENT_MODEL_CONFIGS);
+  const wfReset = seeded.companies.map((c) => seedAiWorkforceForCompany(seeded, c.id));
+  seeded.agentTasks = wfReset.flatMap((w) => w.tasks);
+  seeded.agentExecutions = wfReset.flatMap((w) => w.executions);
+  seeded.agentToolCalls = wfReset.flatMap((w) => w.toolCalls);
+  seeded.agentApprovals = wfReset.flatMap((w) => w.approvals);
+  seeded.agentMemories = wfReset.flatMap((w) => w.memories);
+  seeded.agentAuditLogs = wfReset.flatMap((w) => w.auditLogs);
+  seeded.agentKillSwitchActive = false;
+  seeded.agentExecutionBudgetIdr = 50_000_000;
   saveDatabase(seeded);
   return seeded;
 }

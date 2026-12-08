@@ -1,10 +1,26 @@
 import {
   CurriculumTextbookMonograph,
   DepthLevel,
+  DigitalTwinCompanyBundle,
   EbosDatabase,
   JournalLine,
   PhaseModuleRegistryItem,
+  RoleCode,
+  SimulationResult,
   TextbookMonographSummary,
+  TwinScenario,
+  TwinScenarioType,
+  TwinSimulation,
+  TwinVariableKey,
+  ScenarioOutput,
+  ScenarioParameter,
+  SensitivityAnalysis,
+  WhatIfCalculationMode,
+  WhatIfCaseType,
+  WhatIfHorizon,
+  WhatIfScenario,
+  WhatIfVariableKey,
+  WhatIfWorkspaceBundle,
 } from '../types/ebos';
 
 async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
@@ -228,4 +244,591 @@ export const ebosApi = {
       }
     }
   },
+
+  getDigitalTwin: (companyId: string, scenarioId?: string) =>
+    requestJson<DigitalTwinCompanyBundle>(
+      `/api/v1/digital-twin?companyId=${encodeURIComponent(companyId)}${
+        scenarioId ? `&scenarioId=${encodeURIComponent(scenarioId)}` : ''
+      }`
+    ),
+
+  simulateDigitalTwin: (
+    payload: {
+      companyId: string;
+      scenarioId?: string;
+      scenarioName?: string;
+      variableStates: Partial<Record<TwinVariableKey, { enabled: boolean; deltaPct: number }>>;
+      recordRun?: boolean;
+    },
+    actor = 'Executive Workspace',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<{ bundle: DigitalTwinCompanyBundle; simulation: TwinSimulation }>(
+      '/api/v1/digital-twin/simulate',
+      {
+        method: 'POST',
+        headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  saveDigitalTwinScenario: (
+    payload: {
+      id?: string;
+      companyId: string;
+      type: TwinScenarioType;
+      name: string;
+      description: string;
+      variableStates: TwinScenario['variableStates'];
+    },
+    actor = 'Executive Workspace',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<TwinScenario>('/api/v1/digital-twin/scenarios', {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  governDigitalTwinScenario: (
+    id: string,
+    payload: { action: 'approve' | 'reject' | 'share'; sharedWithRoles?: RoleCode[]; note?: string },
+    actor = 'Executive Workspace',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<TwinScenario>(`/api/v1/digital-twin/scenarios/${id}/governance`, {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  analyzeDigitalTwinAi: (
+    payload: {
+      companyId: string;
+      scenarioName: string;
+      variableStates: Record<string, { enabled: boolean; deltaPct: number }>;
+      simulationResult: SimulationResult;
+      question?: string;
+    },
+    actor = 'Executive Workspace',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<{ answer: string; timestamp: string }>('/api/v1/digital-twin/ai-analyze', {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  getWhatIfWorkspace: (companyId: string) =>
+    requestJson<WhatIfWorkspaceBundle>(
+      `/api/v1/what-if?companyId=${encodeURIComponent(companyId)}`
+    ),
+
+  runWhatIfSimulation: (
+    payload: {
+      companyId: string;
+      scenarioId?: string;
+      scenarioName?: string;
+      parameters: Partial<Record<WhatIfVariableKey, ScenarioParameter>>;
+      horizon: WhatIfHorizon;
+      calculationMode: WhatIfCalculationMode;
+      xVar?: WhatIfVariableKey;
+      yVar?: WhatIfVariableKey;
+      recordHistory?: boolean;
+      changedKey?: WhatIfVariableKey;
+      oldValue?: number;
+    },
+    actor = 'Chief Financial Officer',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<{
+      output: ScenarioOutput;
+      sensitivity: SensitivityAnalysis;
+      parameters: Record<WhatIfVariableKey, ScenarioParameter>;
+    }>('/api/v1/what-if/run', {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  saveWhatIfScenario: (
+    payload: {
+      id?: string;
+      companyId: string;
+      caseType: WhatIfCaseType;
+      name: string;
+      notes: string;
+      parameters: Partial<Record<WhatIfVariableKey, ScenarioParameter>>;
+      lockedAssumptions?: boolean;
+    },
+    actor = 'Chief Financial Officer',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<WhatIfScenario>('/api/v1/what-if/scenarios', {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  governWhatIfScenario: (
+    id: string,
+    payload: { action: 'approve' | 'reject' | 'lock' | 'unlock'; comment?: string },
+    actor = 'Chief Financial Officer',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<WhatIfScenario>(`/api/v1/what-if/scenarios/${id}/governance`, {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  askWhatIfAiAnalyst: (
+    payload: {
+      companyId: string;
+      scenarioName: string;
+      caseType: string;
+      parameters: Record<string, ScenarioParameter>;
+      baselineOutput: ScenarioOutput;
+      activeOutput: ScenarioOutput;
+      question?: string;
+    },
+    actor = 'Chief Financial Officer',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<{ answer: string; timestamp: string }>('/api/v1/what-if/ai-analyst', {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  getProcessMining: (
+    params: {
+      companyId: string;
+      processType?: string;
+      department?: string;
+      user?: string;
+      dateFrom?: string;
+      dateTo?: string;
+      minAmount?: number;
+      maxAmount?: number;
+      statusFilter?: string;
+      maskSensitive?: boolean;
+    },
+    role: RoleCode = 'owner'
+  ) => {
+    const qs = new URLSearchParams();
+    qs.set('companyId', params.companyId);
+    if (params.processType) qs.set('processType', params.processType);
+    if (params.department && params.department !== 'ALL') qs.set('department', params.department);
+    if (params.user && params.user !== 'ALL') qs.set('user', params.user);
+    if (params.dateFrom) qs.set('dateFrom', params.dateFrom);
+    if (params.dateTo) qs.set('dateTo', params.dateTo);
+    if (typeof params.minAmount === 'number' && params.minAmount > 0) {
+      qs.set('minAmount', String(params.minAmount));
+    }
+    if (typeof params.maxAmount === 'number' && params.maxAmount > 0) {
+      qs.set('maxAmount', String(params.maxAmount));
+    }
+    if (params.statusFilter && params.statusFilter !== 'ALL') {
+      qs.set('statusFilter', params.statusFilter);
+    }
+    if (typeof params.maskSensitive === 'boolean') {
+      qs.set('maskSensitive', String(params.maskSensitive));
+    }
+    return requestJson<import('../types/ebos').ProcessMiningWorkspaceBundle>(
+      `/api/v1/process-mining?${qs.toString()}`,
+      { headers: { 'x-ebos-role': role } }
+    );
+  },
+
+  importProcessEventsCsv: (
+    payload: { companyId: string; csvText: string; sourceSystem?: string },
+    actor = 'Process Excellence Lead',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<{ importedCount: number; sourceSystem: string }>('/api/v1/process-mining/import', {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  executeProcessRecommendation: (
+    recommendationId: string,
+    payload: { companyId: string; processType?: string },
+    actor = 'Executive Workspace',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<{
+      id: string;
+      issueCode: string;
+      projectCode: string;
+      recommendationId: string;
+    }>(`/api/v1/process-mining/recommendations/${encodeURIComponent(recommendationId)}/execute`, {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  updateProcessGovernance: (
+    payload: { companyId: string; retentionDays: number },
+    actor = 'Process Governance Lead',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<{ retentionDays: number }>('/api/v1/process-mining/governance', {
+      method: 'PATCH',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  askProcessMiningAiAnalyst: (
+    payload: {
+      companyId: string;
+      processType?: string;
+      filter?: Record<string, unknown>;
+      question?: string;
+    },
+    actor = 'Process Excellence Lead',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<{ answer: string; timestamp: string }>('/api/v1/process-mining/ai-analyst', {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  getPredictiveBi: (params: {
+    companyId: string;
+    domain?: string;
+    indicatorKey?: string;
+    horizon?: string;
+    shockPct?: number;
+  }) => {
+    const qs = new URLSearchParams();
+    qs.set('companyId', params.companyId);
+    if (params.domain && params.domain !== 'ALL') qs.set('domain', params.domain);
+    if (params.indicatorKey) qs.set('indicatorKey', params.indicatorKey);
+    if (params.horizon) qs.set('horizon', params.horizon);
+    if (typeof params.shockPct === 'number' && params.shockPct !== 0) {
+      qs.set('shockPct', String(params.shockPct));
+    }
+    return requestJson<import('../types/ebos').PredictiveBiBundle>(
+      `/api/v1/predictive?${qs.toString()}`
+    );
+  },
+
+  runPredictiveForecast: (
+    payload: {
+      companyId: string;
+      domain?: string;
+      indicatorKey?: string;
+      horizon?: string;
+      recalibratedShockPct?: number;
+    },
+    actor = 'Chief Data Officer',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<import('../types/ebos').PredictiveBiBundle>('/api/v1/predictive/run', {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  acknowledgePredictiveAlert: (
+    alertId: string,
+    payload: {
+      companyId: string;
+      action: 'Acknowledge' | 'Mitigate' | 'Create Issue/Risk';
+      note?: string;
+    },
+    actor = 'Executive Workspace',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<{
+      acknowledgement: import('../types/ebos').AlertAcknowledgement;
+      issueCode?: string;
+      riskCode?: string;
+    }>(`/api/v1/predictive/alerts/${encodeURIComponent(alertId)}/acknowledge`, {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  governPredictiveModel: (
+    payload: {
+      companyId: string;
+      indicatorKey: string;
+      action: 'approve' | 'retrain' | 'request_review';
+      changelog?: string;
+    },
+    actor = 'Model Governance Lead',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<import('../types/ebos').PredictiveModelVersion>(
+      '/api/v1/predictive/governance',
+      {
+        method: 'POST',
+        headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  askPredictiveAiAnalyst: (
+    payload: {
+      companyId: string;
+      domain?: string;
+      indicatorKey?: string;
+      horizon?: string;
+      shockPct?: number;
+      question?: string;
+    },
+    actor = 'Executive Workspace',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<{ answer: string; timestamp: string }>('/api/v1/predictive/ai-analyst', {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  getKnowledgeGraph: (
+    params: {
+      companyId: string;
+      viewMode?: import('../types/ebos').GraphViewMode;
+      depth?: number;
+      centerNodeId?: string;
+      entityTypes?: import('../types/ebos').GraphEntityTypeCode[];
+      relTypes?: import('../types/ebos').GraphRelationshipTypeCode[];
+      pathSourceId?: string;
+      pathTargetId?: string;
+      impactNodeId?: string;
+      impactShockPct?: number;
+    },
+    role: RoleCode = 'owner'
+  ) => {
+    const qs = new URLSearchParams();
+    qs.set('companyId', params.companyId);
+    if (params.viewMode) qs.set('viewMode', params.viewMode);
+    if (typeof params.depth === 'number') qs.set('depth', String(params.depth));
+    if (params.centerNodeId) qs.set('centerNodeId', params.centerNodeId);
+    if (params.entityTypes && params.entityTypes.length > 0) {
+      qs.set('entityTypes', params.entityTypes.join(','));
+    }
+    if (params.relTypes && params.relTypes.length > 0) {
+      qs.set('relTypes', params.relTypes.join(','));
+    }
+    if (params.pathSourceId) qs.set('pathSourceId', params.pathSourceId);
+    if (params.pathTargetId) qs.set('pathTargetId', params.pathTargetId);
+    if (params.impactNodeId) qs.set('impactNodeId', params.impactNodeId);
+    if (typeof params.impactShockPct === 'number') {
+      qs.set('impactShockPct', String(params.impactShockPct));
+    }
+    return requestJson<import('../types/ebos').KnowledgeGraphBundle>(
+      `/api/v1/knowledge-graph?${qs.toString()}`,
+      { headers: { 'x-ebos-role': role } }
+    );
+  },
+
+  searchKnowledgeGraph: (
+    params: { companyId: string; query: string },
+    role: RoleCode = 'owner'
+  ) => {
+    const qs = new URLSearchParams();
+    qs.set('companyId', params.companyId);
+    qs.set('q', params.query);
+    return requestJson<{
+      companyId: string;
+      role: RoleCode;
+      query: string;
+      restrictedHiddenCount: number;
+      results: import('../types/ebos').GraphSearchResult[];
+    }>(`/api/v1/knowledge-graph/search?${qs.toString()}`, {
+      headers: { 'x-ebos-role': role },
+    });
+  },
+
+  syncKnowledgeGraph: (
+    companyId: string,
+    actor = 'Enterprise Data Architect',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<{
+      syncJob: import('../types/ebos').GraphSyncJob;
+      version: import('../types/ebos').GraphVersion;
+    }>('/api/v1/knowledge-graph/sync', {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify({ companyId }),
+    }),
+
+  updateKnowledgeGraphGovernance: (
+    payload: { companyId: string; retentionDays: number },
+    actor = 'Data Governance Lead',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<{ retentionDays: number }>('/api/v1/knowledge-graph/governance', {
+      method: 'PATCH',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  askKnowledgeGraphAi: (
+    payload: { companyId: string; question: string; focusNodeId?: string },
+    actor = 'Executive Workspace',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<{
+      answer: string;
+      evidenceRefs: {
+        nodeId: string;
+        code: string;
+        name: string;
+        entityType: import('../types/ebos').GraphEntityTypeCode;
+        classification: string;
+        mappedNav: import('../types/ebos').NavSectionId;
+      }[];
+      restrictedHiddenCount: number;
+      timestamp: string;
+    }>('/api/v1/knowledge-graph/ai-analyst', {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  getAiWorkforce: (companyId: string, role: RoleCode = 'owner') =>
+    requestJson<import('../types/ebos').AiWorkforceBundle>(
+      `/api/v1/ai-workforce?companyId=${encodeURIComponent(companyId)}`,
+      { headers: { 'x-ebos-role': role } }
+    ),
+
+  submitAiWorkforceTask: (
+    payload: {
+      companyId: string;
+      title?: string;
+      prompt: string;
+      preferredAgentId?: string;
+      orchestratorMode?: 'Auto' | 'Single' | 'Sequential' | 'Parallel' | 'Conditional';
+    },
+    actor = 'Executive Workspace',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<{
+      task: import('../types/ebos').AgentTask;
+      execution: import('../types/ebos').AgentExecution;
+      approval: import('../types/ebos').AgentApproval | null;
+    }>('/api/v1/ai-workforce/tasks', {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  createCustomAgent: (
+    payload: {
+      companyId: string;
+      name: string;
+      roleTitle: string;
+      description?: string;
+      rolloutPhase: import('../types/ebos').AgentRolloutPhase;
+      allowedToolCodes: string[];
+      modelConfigId: string;
+      colorHex?: string;
+      maxRiskLevel?: import('../types/ebos').AgentRiskLevel;
+    },
+    actor = 'AI Governance Lead',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<import('../types/ebos').AgentDefinition>('/api/v1/ai-workforce/agents', {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  updateAgentConfig: (
+    id: string,
+    payload: {
+      companyId: string;
+      status?: import('../types/ebos').AgentOperationalStatus;
+      rolloutPhase?: import('../types/ebos').AgentRolloutPhase;
+      modelConfigId?: string;
+    },
+    actor = 'AI Governance Lead',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<import('../types/ebos').AgentDefinition>(`/api/v1/ai-workforce/agents/${id}`, {
+      method: 'PATCH',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  updateAgentModelConfig: (
+    id: string,
+    payload: {
+      companyId: string;
+      provider?: import('../types/ebos').AgentModelProvider;
+      modelIdentifier?: string;
+      maxTokens?: number;
+      temperature?: number;
+      timeoutMs?: number;
+      retryCount?: number;
+      fallbackModel?: string;
+      active?: boolean;
+    },
+    actor = 'Principal AI Architect',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<import('../types/ebos').AgentModelConfig>(`/api/v1/ai-workforce/models/${id}`, {
+      method: 'PATCH',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  toggleAgentKillSwitch: (
+    payload: {
+      companyId: string;
+      active?: boolean;
+      executionBudgetIdr?: number;
+      reason?: string;
+    },
+    actor = 'Executive Governance',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<{ killSwitchActive: boolean; executionBudgetIdr: number }>(
+      '/api/v1/ai-workforce/kill-switch',
+      {
+        method: 'POST',
+        headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  decideAgentApproval: (
+    id: string,
+    payload: { decision: 'Approved' | 'Rejected'; comment?: string },
+    actor = 'Executive Approver',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<{
+      approval: import('../types/ebos').AgentApproval;
+      task: import('../types/ebos').AgentTask | null;
+    }>(`/api/v1/ai-workforce/approvals/${id}/decide`, {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  chatAiWorkforceAssistant: (
+    payload: { companyId: string; message: string; selectedAgentId?: string },
+    actor = 'Executive Workspace',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<{
+      answer: string;
+      agentName: string;
+      suggestedNav: import('../types/ebos').NavSectionId;
+      evidenceCodes: string[];
+      timestamp: string;
+    }>('/api/v1/ai-workforce/chat', {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
 };

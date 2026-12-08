@@ -32,10 +32,21 @@ import {
   Moon,
   Search,
   BookOpen,
+  Network,
+  Activity,
+  Workflow,
+  Share2,
+  Bot,
 } from 'lucide-react';
 import { EbosDatabase, NavSectionId, RoleCode } from './types/ebos';
 import { CURRICULUM_MODULES } from './data/curriculumIndex';
 import { CurriculumAcademyView } from './components/views/CurriculumAcademyView';
+import { DigitalTwinView } from './components/views/DigitalTwinView';
+import { WhatIfSimulatorView } from './components/views/WhatIfSimulatorView';
+import { ProcessMiningView } from './components/views/ProcessMiningView';
+import { PredictiveBiView } from './components/views/PredictiveBiView';
+import { KnowledgeGraphView } from './components/views/KnowledgeGraphView';
+import { AiWorkforceView } from './components/views/AiWorkforceView';
 import { ebosApi } from './services/api';
 import { ExecutiveOverview } from './components/views/ExecutiveOverview';
 import {
@@ -88,6 +99,12 @@ const NAV_GROUPS: NavGroup[] = [
     groupTitle: 'Academy & Command',
     items: [
       { id: 'academy', label: 'Kurikulum 13 Modul', icon: BookOpen },
+      { id: 'digital-twin', label: 'Digital Twin Command', icon: Network },
+      { id: 'what-if', label: 'What-If Simulator', icon: Activity },
+      { id: 'process-mining', label: 'Process Mining', icon: Workflow },
+      { id: 'predictive-bi', label: 'Predictive BI', icon: BarChart3 },
+      { id: 'knowledge-graph', label: 'Knowledge Graph', icon: Share2 },
+      { id: 'ai-workforce', label: 'AI Agent Workforce', icon: Bot },
       { id: 'executive', label: 'Executive Overview', icon: LayoutDashboard },
     ],
   },
@@ -206,6 +223,49 @@ export default function App() {
     if (!q || !db || !activeCompany) return [];
     const results: { label: string; meta: string; nav: NavSectionId; modId?: string }[] = [];
 
+    if ('digital twin simulasi ebitda skenario capacity'.includes(q) || q.includes('twin') || q.includes('simula')) {
+      results.push({
+        label: 'EOS Business Digital Twin (5-Layer Command Center)',
+        meta: 'Enterprise Simulation Engine',
+        nav: 'digital-twin',
+      });
+    }
+    if ('what-if sensitivity monte carlo npv irr break even skenario'.includes(q) || q.includes('what')) {
+      results.push({
+        label: 'EOS What-If Business Simulator (Financial & Operational)',
+        meta: 'Scenario & Sensitivity Engine',
+        nav: 'what-if',
+      });
+    }
+    if ('process mining dfg conformance bottleneck event log sop p2p o2c'.includes(q) || q.includes('mining') || q.includes('bottleneck')) {
+      results.push({
+        label: 'EOS Process Mining (Discovery, Conformance & Bottleneck Engine)',
+        meta: 'Enterprise Process Mining',
+        nav: 'process-mining',
+      });
+    }
+    if ('predictive forecasting early warning churn stockout mape backtest'.includes(q) || q.includes('predict') || q.includes('forecast') || q.includes('warning')) {
+      results.push({
+        label: 'EOS Predictive Business Intelligence & Early Warning System',
+        meta: 'Forecasting & Early Warning',
+        nav: 'predictive-bi',
+      });
+    }
+    if ('knowledge graph relasi entitas lineage impact path semantic search'.includes(q) || q.includes('graph') || q.includes('relasi') || q.includes('lineage')) {
+      results.push({
+        label: 'EOS Enterprise Knowledge Graph (Relationship Intelligence)',
+        meta: 'Knowledge Graph Explorer',
+        nav: 'knowledge-graph',
+      });
+    }
+    if ('ai workforce multi-agent orchestrator cfo strategy approval kill switch'.includes(q) || q.includes('agent') || q.includes('workforce') || q.includes('approval')) {
+      results.push({
+        label: 'EOS AI Agent Workforce (Multi-Agent Orchestration Command)',
+        meta: 'AI Workforce & Level 4 Governance',
+        nav: 'ai-workforce',
+      });
+    }
+
     CURRICULUM_MODULES
       .filter(
         (m) =>
@@ -287,6 +347,77 @@ export default function App() {
             onRefresh={refreshWorkspace}
             onNotify={notify}
             initialModuleId={selectedAcademyModuleId}
+          />
+        );
+      case 'digital-twin':
+        return (
+          <DigitalTwinView
+            db={db}
+            company={activeCompany}
+            role={role}
+            onCompanyChange={setActiveCompanyId}
+            onNavigate={setActiveNav}
+            onRefresh={refreshWorkspace}
+            onNotify={notify}
+          />
+        );
+      case 'what-if':
+        return (
+          <WhatIfSimulatorView
+            db={db}
+            company={activeCompany}
+            role={role}
+            onCompanyChange={setActiveCompanyId}
+            onRefresh={refreshWorkspace}
+            onNotify={notify}
+          />
+        );
+      case 'process-mining':
+        return (
+          <ProcessMiningView
+            db={db}
+            company={activeCompany}
+            role={role}
+            onCompanyChange={setActiveCompanyId}
+            onNavigate={setActiveNav}
+            onRefresh={refreshWorkspace}
+            onNotify={notify}
+          />
+        );
+      case 'predictive-bi':
+        return (
+          <PredictiveBiView
+            db={db}
+            company={activeCompany}
+            role={role}
+            onCompanyChange={setActiveCompanyId}
+            onNavigate={setActiveNav}
+            onRefresh={refreshWorkspace}
+            onNotify={notify}
+          />
+        );
+      case 'knowledge-graph':
+        return (
+          <KnowledgeGraphView
+            db={db}
+            company={activeCompany}
+            role={role}
+            onCompanyChange={setActiveCompanyId}
+            onNavigate={setActiveNav}
+            onRefresh={refreshWorkspace}
+            onNotify={notify}
+          />
+        );
+      case 'ai-workforce':
+        return (
+          <AiWorkforceView
+            db={db}
+            company={activeCompany}
+            role={role}
+            onCompanyChange={setActiveCompanyId}
+            onNavigate={setActiveNav}
+            onRefresh={refreshWorkspace}
+            onNotify={notify}
           />
         );
       case 'executive':

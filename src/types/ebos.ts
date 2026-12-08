@@ -1,6 +1,12 @@
 export type NavSectionId =
   | 'academy'
   | 'executive'
+  | 'digital-twin'
+  | 'what-if'
+  | 'process-mining'
+  | 'predictive-bi'
+  | 'knowledge-graph'
+  | 'ai-workforce'
   | 'domain-01'
   | 'domain-02'
   | 'domain-03'
@@ -925,6 +931,238 @@ export interface TextbookMonographSummary {
   source: 'curated' | 'ai-authored';
 }
 
+// EOS Business Digital Twin Architecture (10 Entities)
+export type TwinLayer = 'Corporate' | 'Operational' | 'Financial' | 'Resource' | 'Performance';
+
+export type TwinScenarioType = 'Baseline' | 'Optimistic' | 'Conservative' | 'Stress' | 'Custom';
+
+export interface DigitalTwinModel {
+  id: string;
+  companyId: string;
+  code: string;
+  name: string;
+  period: string;
+  dataSource: string;
+  modelVersion: string;
+  timestamp: string;
+  owner: string;
+  status: 'Active' | 'Validating' | 'Archived';
+}
+
+export interface TwinEntity {
+  id: string;
+  modelId: string;
+  layer: TwinLayer;
+  code: string;
+  name: string;
+  subLabel: string;
+  unit: string;
+  actualValue: number;
+  simulatedValue: number;
+  healthStatus: 'Healthy' | 'Warning' | 'Critical';
+  provenance: string;
+  mappedDomain: NavSectionId;
+}
+
+export interface TwinRelationship {
+  id: string;
+  modelId: string;
+  sourceId: string;
+  targetId: string;
+  sourceLabel: string;
+  targetLabel: string;
+  relationshipType: 'Drives' | 'Constrains' | 'Funds' | 'Measures';
+  formulaImpact: string;
+  chainGroup: 'cost_to_cash' | 'capacity_to_revenue' | 'org_to_ebitda' | 'capex_to_fcf';
+}
+
+export type TwinVariableKey =
+  | 'salesVolume'
+  | 'sellingPrice'
+  | 'rawMaterialCost'
+  | 'employeeHeadcount'
+  | 'salaryExpense'
+  | 'productionCapacity'
+  | 'inventoryLevel'
+  | 'marketingSpend'
+  | 'capexInvestment'
+  | 'interestRate';
+
+export interface TwinVariable {
+  id: string;
+  modelId: string;
+  key: TwinVariableKey;
+  label: string;
+  layer: TwinLayer;
+  unit: string;
+  enabled: boolean;
+  actualValue: number;
+  forecastValue: number;
+  deltaPct: number; // % adjustment (-50 to +100) or bps/pct points for interestRate
+  minDelta: number;
+  maxDelta: number;
+  stepDelta: number;
+  owner: string;
+  dataSource: string;
+}
+
+export interface TwinMetric {
+  id: string;
+  modelId: string;
+  code: string;
+  label: string;
+  layer: TwinLayer;
+  formulaDisplay: string;
+  unit: 'IDR' | '%' | 'Units' | 'Hours' | 'Days' | 'Ratio' | 'Score' | 'People';
+  period: string;
+  dataSource: string;
+  actualValue: number;
+  forecastValue: number;
+  simulatedValue: number;
+  deltaPct: number;
+}
+
+export interface TwinScenario {
+  id: string;
+  modelId: string;
+  companyId: string;
+  type: TwinScenarioType;
+  name: string;
+  description: string;
+  variableStates: Record<TwinVariableKey, { enabled: boolean; deltaPct: number }>;
+  approvalStatus: WorkflowStatus;
+  owner: string;
+  approvedBy: string | null;
+  sharedWithRoles: RoleCode[];
+  version: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TwinQuarterPoint {
+  quarter: string;
+  revenue: number;
+  ebitda: number;
+  freeCashFlow: number;
+  capacityUtilPct: number;
+  resourceUtilPct: number;
+  riskScore: number;
+}
+
+export interface TwinAlertItem {
+  id: string;
+  severity: 'Critical' | 'Warning' | 'Info';
+  layer: TwinLayer;
+  title: string;
+  detail: string;
+  metricCode: string;
+}
+
+export interface TwinSensitivityDriver {
+  variableKey: TwinVariableKey;
+  label: string;
+  deltaAppliedPct: number;
+  ebitdaImpactIdr: number;
+  fcfImpactIdr: number;
+  impactScorePct: number;
+}
+
+export interface SimulationResult {
+  id: string;
+  simulationId: string;
+  scenarioId: string;
+  period: string;
+  timestamp: string;
+  // Core Financial Layer
+  revenue: number;
+  cogs: number;
+  grossProfit: number;
+  grossMarginPct: number;
+  opexExclDa: number;
+  ebitda: number;
+  ebitdaMarginPct: number;
+  depreciation: number;
+  ebit: number;
+  interestExpense: number;
+  netProfit: number;
+  workingCapital: number;
+  cccDays: number;
+  operatingCashFlow: number;
+  capexOutflow: number;
+  freeCashFlow: number;
+  // Operational & Resource Layer
+  theoreticalCapacity: number;
+  availabilityRatePct: number;
+  performanceRatePct: number;
+  availableCapacity: number;
+  demandedVolume: number;
+  fulfilledVolume: number;
+  capacityUtilizationPct: number;
+  labourUtilizationPct: number;
+  machineUtilizationPct: number;
+  facilityUtilizationPct: number;
+  inventoryDays: number;
+  productionYieldPct: number;
+  bottleneckNode: string;
+  // Performance & Risk Layer
+  revenuePerEmployee: number;
+  riskScore: number;
+  riskLevel: 'Low' | 'Elevated' | 'Critical';
+  timeline: TwinQuarterPoint[];
+  alerts: TwinAlertItem[];
+  sensitivityDrivers: TwinSensitivityDriver[];
+}
+
+export interface TwinSimulation {
+  id: string;
+  modelId: string;
+  companyId: string;
+  scenarioId: string;
+  scenarioName: string;
+  executedBy: string;
+  role: RoleCode;
+  timestamp: string;
+  isReproducibleHash: string;
+  result: SimulationResult;
+}
+
+export interface ModelVersion {
+  id: string;
+  modelId: string;
+  version: string;
+  changelog: string;
+  author: string;
+  timestamp: string;
+  snapshotRevenue: number;
+  snapshotEbitda: number;
+  snapshotFcf: number;
+}
+
+export interface SimulationHistory {
+  id: string;
+  modelId: string;
+  companyId: string;
+  scenarioId: string;
+  scenarioName: string;
+  actor: string;
+  role: RoleCode;
+  action: 'SIMULATE' | 'SAVE_SCENARIO' | 'APPROVE_SCENARIO' | 'REJECT_SCENARIO' | 'SHARE_SCENARIO';
+  timestamp: string;
+  summaryText: string;
+}
+
+export interface DigitalTwinCompanyBundle {
+  model: DigitalTwinModel;
+  entities: TwinEntity[];
+  relationships: TwinRelationship[];
+  variables: TwinVariable[];
+  metrics: TwinMetric[];
+  scenarios: TwinScenario[];
+  baselineResult: SimulationResult;
+  versions: ModelVersion[];
+  history: SimulationHistory[];
+}
+
 export interface EbosDatabase {
   organizations: Organization[];
   companies: Company[];
@@ -970,4 +1208,1483 @@ export interface EbosDatabase {
   auditLogs: AuditLogEntry[];
   phaseRegistry: PhaseModuleRegistryItem[];
   curriculumProgress: CurriculumProgressRecord[];
+  twinScenarios?: TwinScenario[];
+  twinSimulations?: TwinSimulation[];
+  twinVersions?: ModelVersion[];
+  twinHistory?: SimulationHistory[];
+  whatIfScenarios?: WhatIfScenario[];
+  whatIfVersions?: SimulationVersion[];
+  whatIfApprovals?: SimulationApproval[];
+  whatIfParameterHistory?: ParameterChangeHistory[];
+  processEvents?: ProcessEvent[];
+  processImprovementActions?: ProcessImprovementAction[];
+  processRetentionDays?: number;
+  predictiveRuns?: ForecastRun[];
+  predictiveModelVersions?: PredictiveModelVersion[];
+  predictiveAlertAcks?: AlertAcknowledgement[];
+  predictiveAlertBridges?: { alertId: string; companyId: string; issueCode?: string; riskCode?: string; createdAt: string }[];
+  graphVersions?: GraphVersion[];
+  graphSyncJobs?: GraphSyncJob[];
+  graphQueryHistory?: GraphQueryHistory[];
+  graphRetentionDays?: number;
+  agentDefinitions?: AgentDefinition[];
+  agentModelConfigs?: AgentModelConfig[];
+  agentTasks?: AgentTask[];
+  agentExecutions?: AgentExecution[];
+  agentToolCalls?: AgentToolCall[];
+  agentMemories?: AgentMemory[];
+  agentApprovals?: AgentApproval[];
+  agentAuditLogs?: AgentAuditLog[];
+  agentKillSwitchActive?: boolean;
+  agentExecutionBudgetIdr?: number;
 }
+
+// ============================================================================
+// EOS WHAT-IF BUSINESS SIMULATOR (§2, §3, §4, §5, §7, §9, §10)
+// ============================================================================
+export type WhatIfCategory =
+  | 'Revenue'
+  | 'Cost'
+  | 'Investment'
+  | 'Working Capital'
+  | 'Operational';
+
+export type WhatIfUnit = '%' | 'IDR' | 'Days' | 'Units' | 'bps';
+
+export type WhatIfCaseType =
+  | 'Base Case'
+  | 'Bull Case'
+  | 'Bear Case'
+  | 'Best Case'
+  | 'Worst Case'
+  | 'Stress Case'
+  | 'Custom Case';
+
+export type WhatIfHorizon = 'monthly' | 'quarterly' | 'yearly';
+export type WhatIfCalculationMode = 'deterministic' | 'sensitivity' | 'probabilistic';
+
+export type WhatIfVariableKey =
+  // A. Revenue Simulation (6)
+  | 'volumeGrowthPct'
+  | 'sellingPricePct'
+  | 'productMixShiftPct'
+  | 'customerAcquisitionPct'
+  | 'customerRetentionPct'
+  | 'channelMixMarginPct'
+  // B. Cost Simulation (6)
+  | 'rawMaterialCostPct'
+  | 'laborCostPct'
+  | 'utilitiesCostPct'
+  | 'logisticsCostPct'
+  | 'marketingSpendPct'
+  | 'opexGeneralPct'
+  // C. Investment Simulation (6)
+  | 'capexAmountIdr'
+  | 'newBranchCount'
+  | 'newProductionLineCapexIdr'
+  | 'newWarehouseCapexIdr'
+  | 'techInvestmentIdr'
+  | 'equipmentReplacementIdr'
+  // D. Working Capital Simulation (6)
+  | 'dsoDays'
+  | 'dioDays'
+  | 'dpoDays'
+  | 'inventoryLevelPct'
+  | 'receivableCollectionSpeedPct'
+  | 'payableTermsDaysDelta'
+  // E. Operational Simulation (6)
+  | 'productionCapacityPct'
+  | 'machineUtilizationPct'
+  | 'laborProductivityPct'
+  | 'productionYieldPct'
+  | 'downtimeRatePct'
+  | 'scrapRatePct';
+
+export interface SimulationProject {
+  id: string;
+  companyId: string;
+  code: string;
+  name: string;
+  baselinePeriod: string;
+  currency: CurrencyCode;
+  formulaVersion: string;
+  dataSourceSummary: string;
+  createdBy: string;
+  updatedAt: string;
+}
+
+export interface SimulationVariable {
+  id: string;
+  projectId: string;
+  key: WhatIfVariableKey;
+  category: WhatIfCategory;
+  label: string;
+  unit: WhatIfUnit;
+  baselineValue: number;
+  defaultValue: number;
+  min: number;
+  max: number;
+  step: number;
+  sourceDoc: string;
+  formulaRole: string;
+}
+
+export interface SimulationFormula {
+  id: string;
+  code: string;
+  name: string;
+  expression: string;
+  unit: string;
+  validated: boolean;
+  version: string;
+}
+
+export interface ScenarioParameter {
+  variableKey: WhatIfVariableKey;
+  value: number;
+  unit: WhatIfUnit;
+  locked: boolean;
+  note: string;
+  sourceDoc: string;
+}
+
+export interface AssumptionSet {
+  id: string;
+  scenarioId: string;
+  parameters: Record<WhatIfVariableKey, ScenarioParameter>;
+  lockedAll: boolean;
+  updatedAt: string;
+}
+
+export interface WhatIfPeriodPoint {
+  periodLabel: string;
+  revenue: number;
+  cogs: number;
+  grossProfit: number;
+  ebitda: number;
+  ebit: number;
+  netIncome: number;
+  operatingCashFlow: number;
+  freeCashFlow: number;
+  workingCapital: number;
+  breakEvenRevenue: number;
+}
+
+export interface WaterfallStep {
+  id: string;
+  label: string;
+  value: number;
+  isTotal?: boolean;
+}
+
+export interface MonteCarloResult {
+  iterations: number;
+  ebitdaP10: number;
+  ebitdaP50: number;
+  ebitdaP90: number;
+  fcfP10: number;
+  fcfP50: number;
+  fcfP90: number;
+  probPositiveFcfPct: number;
+  probMaintainBaseMarginPct: number;
+  histogramBins: { rangeLabel: string; count: number; minVal: number; maxVal: number }[];
+}
+
+export interface ScenarioOutput {
+  id: string;
+  scenarioId: string;
+  horizon: WhatIfHorizon;
+  calculationMode: WhatIfCalculationMode;
+  timestamp: string;
+  // All 14 Required Financial Outputs (§4)
+  revenue: number;
+  cogs: number;
+  grossProfit: number;
+  grossMarginPct: number;
+  opexExclDa: number;
+  ebitda: number;
+  ebitdaMarginPct: number;
+  depreciation: number;
+  ebit: number;
+  interestAndTax: number;
+  netIncome: number;
+  operatingCashFlow: number;
+  capexTotal: number;
+  freeCashFlow: number;
+  workingCapital: number;
+  deltaWorkingCapital: number;
+  breakEvenUnits: number;
+  breakEvenRevenue: number;
+  contributionMarginPerUnit: number;
+  contributionMarginPct: number;
+  paybackPeriodMonths: number | null;
+  npv: number;
+  irrPct: number | null;
+  // Operational & Working Capital Context
+  dsoDays: number;
+  dioDays: number;
+  dpoDays: number;
+  cccDays: number;
+  demandedUnits: number;
+  effectiveCapacityUnits: number;
+  fulfilledUnits: number;
+  capacityUtilizationPct: number;
+  series: WhatIfPeriodPoint[];
+  waterfall: WaterfallStep[];
+  monteCarlo?: MonteCarloResult;
+}
+
+export interface TornadoItem {
+  variableKey: WhatIfVariableKey;
+  label: string;
+  category: WhatIfCategory;
+  lowLabel: string;
+  highLabel: string;
+  lowEbitda: number;
+  highEbitda: number;
+  lowFcf: number;
+  highFcf: number;
+  ebitdaSpread: number;
+}
+
+export interface SensitivityCell {
+  xDelta: number;
+  yDelta: number;
+  grossProfit: number;
+  ebitda: number;
+  ebitdaMarginPct: number;
+  freeCashFlow: number;
+}
+
+export interface SensitivityAnalysis {
+  xVariableKey: WhatIfVariableKey;
+  xLabel: string;
+  xSteps: number[];
+  yVariableKey: WhatIfVariableKey;
+  yLabel: string;
+  ySteps: number[];
+  matrix: SensitivityCell[][];
+  tornado: TornadoItem[];
+  breakEvenCurve: { volumeUnits: number; revenue: number; totalCost: number }[];
+}
+
+export interface WhatIfScenario {
+  id: string;
+  projectId: string;
+  companyId: string;
+  caseType: WhatIfCaseType;
+  name: string;
+  notes: string;
+  baselineRevenue: number;
+  baselineEbitda: number;
+  formulaVersion: string;
+  owner: string;
+  approvalStatus: WorkflowStatus;
+  approvedBy: string | null;
+  lockedAssumptions: boolean;
+  parameters: Record<WhatIfVariableKey, ScenarioParameter>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SimulationVersion {
+  id: string;
+  projectId: string;
+  scenarioId: string;
+  version: string;
+  changelog: string;
+  author: string;
+  timestamp: string;
+  snapshotRevenue: number;
+  snapshotEbitda: number;
+  snapshotFcf: number;
+}
+
+export interface SimulationApproval {
+  id: string;
+  scenarioId: string;
+  companyId: string;
+  decision: 'Approved' | 'Rejected';
+  actor: string;
+  role: RoleCode;
+  comment: string;
+  timestamp: string;
+}
+
+export interface ParameterChangeHistory {
+  id: string;
+  companyId: string;
+  scenarioId: string;
+  scenarioName: string;
+  variableKey: WhatIfVariableKey;
+  oldValue: number;
+  newValue: number;
+  unit: WhatIfUnit;
+  actor: string;
+  role: RoleCode;
+  timestamp: string;
+}
+
+export interface WhatIfWorkspaceBundle {
+  project: SimulationProject;
+  variables: SimulationVariable[];
+  formulas: SimulationFormula[];
+  scenarios: WhatIfScenario[];
+  baselineOutput: ScenarioOutput;
+  sensitivity: SensitivityAnalysis;
+  versions: SimulationVersion[];
+  approvals: SimulationApproval[];
+  parameterHistory: ParameterChangeHistory[];
+}
+
+// ============================================================================
+// EOS PROCESS MINING & CONFORMANCE ENGINE (§2, §3, §4, §6, §7, §9, §10)
+// ============================================================================
+export type ProcessTypeId = 'P2P' | 'O2C' | 'OPS_QC';
+
+export type CaseConformanceStatus =
+  | 'Compliant'
+  | 'Permitted Deviation'
+  | 'Unauthorized Deviation';
+
+export interface ProcessEvent {
+  id: string;
+  companyId: string;
+  processType: ProcessTypeId;
+  caseId: string;
+  activityId: string;
+  activityName: string;
+  timestamp: string;
+  actorId: string;
+  department: string;
+  resource: string;
+  status: 'Completed' | 'Waiting' | 'Rework' | 'Exception' | 'Approved' | 'Rejected';
+  processVersion: string;
+  sourceSystem: string;
+  // Optional §3 attributes
+  amount?: number;
+  transactionType?: string;
+  approvalLevel?: string;
+  businessUnit?: string;
+  priority?: 'Low' | 'Normal' | 'High' | 'Urgent';
+  exceptionCode?: string;
+}
+
+export interface ProcessDefinition {
+  id: string;
+  companyId: string;
+  processType: ProcessTypeId;
+  sopCode: string;
+  name: string;
+  departmentOwner: string;
+  approvedSteps: string[];
+  permittedRules: string[];
+  slaTargetHours: number;
+  version: string;
+}
+
+export interface ProcessVersion {
+  id: string;
+  processDefinitionId: string;
+  version: string;
+  effectiveFrom: string;
+  changelog: string;
+  author: string;
+  totalEventsSnapshot: number;
+}
+
+export interface ProcessCase {
+  caseId: string;
+  companyId: string;
+  processType: ProcessTypeId;
+  startTimestamp: string;
+  endTimestamp: string;
+  cycleTimeHours: number;
+  waitingTimeHours: number;
+  processingTimeHours: number;
+  department: string;
+  primaryActor: string;
+  approverActor?: string;
+  amount: number;
+  priority: 'Low' | 'Normal' | 'High' | 'Urgent';
+  variantKey: string;
+  activitySequence: string[];
+  reworkCount: number;
+  slaBreached: boolean;
+  conformanceStatus: CaseConformanceStatus;
+  deviationReasons: string[];
+  hasSodConflict: boolean;
+}
+
+export interface Activity {
+  activityId: string;
+  activityName: string;
+  department: string;
+  frequency: number;
+  caseCount: number;
+  caseCoveragePct: number;
+  avgProcessingHours: number;
+  avgWaitingHours: number;
+  reworkCount: number;
+  slaTargetHours: number;
+  isBottleneck: boolean;
+  isSopStandard: boolean;
+  levelIndex: number;
+}
+
+export interface ProcessTransition {
+  id: string;
+  fromActivityId: string;
+  toActivityId: string;
+  fromName: string;
+  toName: string;
+  frequency: number;
+  caseCount: number;
+  avgTransitionHours: number;
+  isSopPath: boolean;
+  isPermittedDeviation: boolean;
+  isUnauthorizedDeviation: boolean;
+  isReworkLoop: boolean;
+}
+
+export interface ProcessVariant {
+  id: string;
+  variantNumber: number;
+  sequence: string[];
+  sequenceKey: string;
+  caseCount: number;
+  sharePct: number;
+  avgCycleTimeHours: number;
+  conformanceStatus: CaseConformanceStatus;
+  deviationNote: string;
+}
+
+export interface ProcessModel {
+  id: string;
+  processDefinitionId: string;
+  version: string;
+  discoveredAt: string;
+  activities: Activity[];
+  transitions: ProcessTransition[];
+  totalCases: number;
+  totalEvents: number;
+}
+
+export interface ConformanceResult {
+  overallConformancePct: number;
+  strictSopRatePct: number;
+  permittedDeviationRatePct: number;
+  unauthorizedDeviationRatePct: number;
+  compliantCases: number;
+  permittedDeviationCases: number;
+  unauthorizedDeviationCases: number;
+  skippedActivities: { activityName: string; count: number; isPermitted: boolean }[];
+  unauthorizedTransitions: { fromTo: string; count: number; reason: string }[];
+  approvalBypasses: { caseId: string; amount: number; actor: string; detail: string }[];
+  sequenceDeviations: { description: string; count: number }[];
+}
+
+export interface BottleneckRecord {
+  id: string;
+  activityId: string;
+  activityName: string;
+  department: string;
+  avgWaitingHours: number;
+  avgProcessingHours: number;
+  slaTargetHours: number;
+  vsTargetPct: number;
+  impactOnTotalCyclePct: number;
+  severity: 'Critical' | 'High' | 'Moderate';
+}
+
+export interface ProcessRecommendation {
+  id: string;
+  category:
+    | 'Remove Unnecessary Steps'
+    | 'Reduce Approval Layers'
+    | 'Improve Workload Allocation'
+    | 'Automate Repetitive Tasks'
+    | 'Reduce Waiting Time'
+    | 'Improve Process Handover';
+  title: string;
+  finding: string;
+  evidence: string;
+  baseline: string;
+  proposedChange: string;
+  expectedImpact: string;
+  estimatedTimeSavingsPct: number;
+  implementationRisk: 'Low' | 'Medium' | 'High';
+  measurementMethod: string;
+  linkedIssueCode?: string;
+  linkedProjectCode?: string;
+}
+
+export interface ProcessImprovementAction {
+  id: string;
+  companyId: string;
+  recommendationId: string;
+  title: string;
+  issueId: string;
+  issueCode: string;
+  projectId: string;
+  projectCode: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface ProcessOrganizationalInsight {
+  userWorkloads: { actor: string; department: string; eventsCount: number; casesHandled: number; approvalsCount: number }[];
+  departmentMetrics: { department: string; caseSharePct: number; avgHandlingHours: number; deviationRatePct: number }[];
+  handovers: { fromDept: string; toDept: string; count: number; avgHandoverHours: number }[];
+  topApproverConcentrationPct: number;
+  topApproverName: string;
+  sodConflicts: { caseId: string; actor: string; detail: string; amount: number }[];
+}
+
+export interface ProcessMiningFilter {
+  companyId: string;
+  processType?: ProcessTypeId | 'ALL';
+  department?: string;
+  user?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  minAmount?: number;
+  maxAmount?: number;
+  statusFilter?: 'ALL' | CaseConformanceStatus | 'SLA_BREACH';
+  maskSensitive?: boolean;
+}
+
+export interface ProcessMiningWorkspaceBundle {
+  definitions: ProcessDefinition[];
+  versions: ProcessVersion[];
+  model: ProcessModel;
+  cases: ProcessCase[];
+  variants: ProcessVariant[];
+  conformance: ConformanceResult;
+  bottlenecks: BottleneckRecord[];
+  orgInsight: ProcessOrganizationalInsight;
+  recommendations: ProcessRecommendation[];
+  improvementActions: ProcessImprovementAction[];
+  performance: {
+    totalCases: number;
+    totalEvents: number;
+    avgCycleTimeHours: number;
+    avgWaitingTimeHours: number;
+    avgProcessingTimeHours: number;
+    slaCompliancePct: number;
+    reworkRatePct: number;
+    throughputPerDay: number;
+    firstPassYieldPct: number;
+  };
+  governance: {
+    masked: boolean;
+    retentionDays: number;
+    sourceSystems: string[];
+    filterOptions: {
+      departments: string[];
+      users: string[];
+    };
+  };
+  events?: ProcessEvent[];
+}
+
+// ============================================================================
+// EOS PREDICTIVE BUSINESS INTELLIGENCE (§2–§11)
+// ============================================================================
+export type PredictionDomainId =
+  | 'Finance'
+  | 'Sales & Customer'
+  | 'Inventory & Supply Chain'
+  | 'Projects'
+  | 'Operations'
+  | 'Enterprise Risk';
+
+export type ForecastHorizonUnit = 'Daily' | 'Weekly' | 'Monthly' | 'Quarterly' | 'Annually';
+
+export type PredictiveAlgorithm =
+  | 'Holt-Winters Exponential Smoothing'
+  | 'Seasonal Time-Series Regression'
+  | 'Gradient Boosting Ensemble'
+  | 'Weighted Moving Average'
+  | 'Logistic Risk Classifier'
+  | 'Probabilistic Monte Carlo'
+  | 'Statistical Z-Score & Isolation';
+
+export type ModelApprovalState = 'Approved' | 'Pending Review' | 'Recalibration Needed';
+
+export interface PredictionProject {
+  id: string;
+  companyId: string;
+  code: string;
+  name: string;
+  description: string;
+  owner: string;
+  cutoffDate: string;
+  activeHorizon: ForecastHorizonUnit;
+  recalibrationCadence: 'Rolling Monthly' | 'Weekly Auto' | 'Quarterly Board';
+  updatedAt: string;
+}
+
+export interface PredictionTarget {
+  id: string;
+  projectId: string;
+  domain: PredictionDomainId;
+  indicatorKey: string;
+  name: string;
+  unit: 'IDR' | '%' | 'Units' | 'Score' | 'Days';
+  modelKind: 'Forecasting' | 'Classification' | 'Anomaly';
+  selectedAlgorithm: PredictiveAlgorithm;
+  selectionRationale: {
+    dataAvailabilityScore: number; // 1-10
+    horizonFit: string;
+    dataQualityPct: number;
+    explainability: 'High' | 'Medium';
+    computationalCost: 'Low' | 'Medium';
+    whyChosen: string;
+    alternativesConsidered: {
+      method: PredictiveAlgorithm;
+      accuracyEstPct: number;
+      explainability: string;
+      cost: string;
+      status: 'Selected' | 'Backup' | 'Rejected';
+    }[];
+  };
+  assumption: string;
+  highBusinessImpact: boolean;
+  linkedEbosDomain: NavSectionId;
+}
+
+export interface Dataset {
+  id: string;
+  companyId: string;
+  name: string;
+  domain: PredictionDomainId;
+  sourceCollections: string[];
+  rowCount: number;
+  completenessPct: number;
+  outlierRatePct: number;
+  leakageChecked: boolean;
+  cutoffDate: string;
+  lastValidatedAt: string;
+}
+
+export interface ModelRegistry {
+  id: string;
+  targetId: string;
+  indicatorKey: string;
+  domain: PredictionDomainId;
+  activeVersionId: string;
+  algorithm: PredictiveAlgorithm;
+  status: ModelApprovalState;
+  driftScore: number; // Population Stability Index / residual shift (0.00 - 1.00)
+  driftStatus: 'Stable' | 'Watch' | 'Drift Detected';
+  biasAssessment: string;
+  lastTrainedAt: string;
+  approvedBy: string | null;
+}
+
+export interface PredictiveModelVersion {
+  id: string;
+  registryId: string;
+  companyId: string;
+  indicatorKey: string;
+  version: string;
+  algorithm: PredictiveAlgorithm;
+  hyperparamsSummary: string;
+  trainedAt: string;
+  trainSampleSize: number;
+  testSampleSize: number;
+  accuracyPct: number;
+  approvalStatus: ModelApprovalState;
+  approvedBy: string | null;
+  changelog: string;
+}
+
+export interface ForecastRun {
+  id: string;
+  projectId: string;
+  companyId: string;
+  targetId: string;
+  indicatorKey: string;
+  horizon: ForecastHorizonUnit;
+  cutoffDate: string;
+  modelVersion: string;
+  algorithm: PredictiveAlgorithm;
+  recalibratedShockPct: number;
+  executedBy: string;
+  executedAt: string;
+}
+
+export interface ForecastResult {
+  id: string;
+  runId: string;
+  periodLabel: string;
+  periodIndex: number;
+  isHistorical: boolean;
+  historicalActual: number | null;
+  predictedValue: number;
+  ciLower80: number;
+  ciUpper80: number;
+  ciLower95: number;
+  ciUpper95: number;
+  modelVersion: string;
+  cutoffDate: string;
+  assumption: string;
+  methodology: string;
+}
+
+export interface ModelEvaluation {
+  id: string;
+  targetId: string;
+  indicatorKey: string;
+  modelVersion: string;
+  modelKind: 'Forecasting' | 'Classification' | 'Anomaly';
+  trainWindowLabel: string;
+  testWindowLabel: string;
+  dataLeakagePrevented: boolean;
+  // Regression metrics
+  mae: number;
+  rmse: number;
+  mapePct: number;
+  wapePct: number;
+  forecastBiasPct: number;
+  accuracyPct: number;
+  // Classification metrics (when applicable)
+  precisionPct?: number;
+  recallPct?: number;
+  f1ScorePct?: number;
+  rocAuc?: number;
+  confusionMatrix?: {
+    tp: number;
+    fp: number;
+    fn: number;
+    tn: number;
+  };
+  backtestPoints: {
+    periodLabel: string;
+    actual: number;
+    backtestPredicted: number;
+    errorPct: number;
+  }[];
+  accuracyTrend: { period: string; accuracyPct: number }[];
+}
+
+export interface AnomalyRecord {
+  id: string;
+  companyId: string;
+  domain: PredictionDomainId;
+  indicatorKey: string;
+  indicatorLabel: string;
+  periodLabel: string;
+  observedValue: number;
+  expectedRangeLabel: string;
+  zScore: number;
+  severity: 'Critical' | 'High' | 'Moderate';
+  rootSignal: string;
+  detectedAt: string;
+}
+
+export interface EarlyWarningAlert {
+  id: string;
+  companyId: string;
+  domain: PredictionDomainId;
+  alertCategory:
+    | 'Cash Flow Pressure'
+    | 'Revenue Deterioration'
+    | 'Inventory Shortage'
+    | 'Customer Churn Risk'
+    | 'Project Delay'
+    | 'Cost Overrun'
+    | 'KPI Deviation'
+    | 'Operational Anomaly';
+  title: string;
+  severity: 'Critical' | 'High' | 'Medium' | 'Low';
+  businessUrgency: 'Immediate Action' | 'Priority Review' | 'Monitor';
+  probabilityPct: number; // explicitly separated from businessUrgency (§6)
+  confidencePct: number;
+  triggerCondition: string;
+  evidence: string;
+  predictionHorizon: string;
+  recommendedAction: string;
+  responsibleOwner: string;
+  status: 'Active' | 'Acknowledged' | 'Mitigated';
+  detectedAt: string;
+  linkedIssueCode?: string;
+  linkedRiskCode?: string;
+}
+
+export interface AlertAcknowledgement {
+  id: string;
+  alertId: string;
+  companyId: string;
+  actor: string;
+  role: RoleCode;
+  action: 'Acknowledge' | 'Mitigate' | 'Create Issue/Risk';
+  note: string;
+  timestamp: string;
+}
+
+export interface PredictiveDomainSummary {
+  domain: PredictionDomainId;
+  headlineMetricLabel: string;
+  headlineForecastValue: string;
+  deltaLabel: string;
+  riskProbabilityPct: number;
+  status: 'Healthy' | 'Warning' | 'Critical';
+  primaryIndicatorKey: string;
+  linkedEbosNav: NavSectionId;
+}
+
+export interface PredictiveBiBundle {
+  project: PredictionProject;
+  targets: PredictionTarget[];
+  activeTarget: PredictionTarget;
+  datasets: Dataset[];
+  registries: ModelRegistry[];
+  modelVersions: PredictiveModelVersion[];
+  activeRun: ForecastRun;
+  results: ForecastResult[];
+  evaluations: ModelEvaluation[];
+  activeEvaluation: ModelEvaluation;
+  anomalies: AnomalyRecord[];
+  alerts: EarlyWarningAlert[];
+  acknowledgements: AlertAcknowledgement[];
+  domainSummaries: PredictiveDomainSummary[];
+  unitComparisons: {
+    unitName: string;
+    domain: string;
+    forecastGrowthPct: number;
+    riskProbabilityPct: number;
+    accuracyPct: number;
+  }[];
+  kpis: {
+    revenueForecast: number;
+    revenueDeltaPct: number;
+    ebitdaForecast: number;
+    ebitdaDeltaPct: number;
+    cashFlowForecast: number;
+    cashFlowDeltaPct: number;
+    overallRiskProbabilityPct: number;
+    riskDeltaPct: number;
+    overallAccuracyPct: number;
+    mapePct: number;
+    wapePct: number;
+    mae: number;
+    rmse: number;
+  };
+  auditTrail: {
+    id: string;
+    timestamp: string;
+    actor: string;
+    action: string;
+    detail: string;
+  }[];
+}
+
+// ============================================================================
+// EOS ENTERPRISE KNOWLEDGE GRAPH (§2–§12)
+// ============================================================================
+export type GraphCategory =
+  | 'Organization'
+  | 'People'
+  | 'Financial'
+  | 'Operational'
+  | 'Performance'
+  | 'Governance'
+  | 'Knowledge';
+
+export type GraphEntityTypeCode =
+  // A. Organizational
+  | 'Organization'
+  | 'Company'
+  | 'BusinessUnit'
+  | 'Department'
+  | 'Employee'
+  | 'Position'
+  | 'Role'
+  // B. Financial
+  | 'Account'
+  | 'Journal'
+  | 'Budget'
+  | 'Transaction'
+  | 'CostCenter'
+  | 'FinancialStatement'
+  // C. Operational
+  | 'Process'
+  | 'SOP'
+  | 'Product'
+  | 'Supplier'
+  | 'Customer'
+  | 'Inventory'
+  | 'Asset'
+  | 'PurchaseOrder'
+  // D. Performance
+  | 'KPI'
+  | 'Target'
+  | 'PerformanceResult'
+  | 'StrategicObjective'
+  | 'Initiative'
+  | 'Project'
+  // E. Governance
+  | 'Risk'
+  | 'Control'
+  | 'AuditFinding'
+  | 'ComplianceRequirement'
+  | 'CorrectiveAction'
+  // F. Knowledge
+  | 'Document'
+  | 'Policy'
+  | 'Report'
+  | 'Meeting'
+  | 'Decision'
+  | 'LearningMaterial'
+  | 'BusinessFramework';
+
+export type GraphRelationshipTypeCode =
+  | 'HAS_COMPANY'
+  | 'HAS_DEPARTMENT'
+  | 'REPORTS_TO'
+  | 'HOLDS_POSITION'
+  | 'HAS_ROLE'
+  | 'OWNS'
+  | 'RESPONSIBLE_FOR'
+  | 'MEASURED_BY'
+  | 'HAS_TARGET'
+  | 'SUPPORTS'
+  | 'EXECUTES'
+  | 'FUNDS'
+  | 'RECORDS'
+  | 'ALLOCATED_TO'
+  | 'AFFECTS'
+  | 'MITIGATES'
+  | 'EVIDENCE_FOR'
+  | 'ADDRESSES'
+  | 'GOVERNS'
+  | 'OPERATES'
+  | 'SUPPLIED_BY'
+  | 'SERVES'
+  | 'USES_FRAMEWORK'
+  | 'REFERENCES';
+
+export type GraphAccessClassification = 'Public' | 'Internal' | 'Confidential' | 'Restricted';
+
+export type GraphViewMode =
+  | 'Organization'
+  | 'Financial'
+  | 'StrategyKpi'
+  | 'RiskControl'
+  | 'ProcessSop'
+  | 'EnterpriseWide';
+
+export interface EntityProperty {
+  entityId: string;
+  key: string;
+  label: string;
+  value: string;
+  dataType: 'string' | 'number' | 'currency' | 'percent' | 'date';
+  sourceRef: string;
+}
+
+export interface GraphEntity {
+  id: string;
+  companyId: string;
+  organizationId: string;
+  code: string;
+  name: string;
+  subLabel: string;
+  category: GraphCategory;
+  entityType: GraphEntityTypeCode;
+  classification: GraphAccessClassification;
+  allowedRoles: RoleCode[];
+  owner: string;
+  department: string;
+  sourceModule: string;
+  sourceCollection: string;
+  sourceRecordId: string;
+  mappedNav: NavSectionId;
+  effectiveDate: string;
+  summary: string;
+  quantitativeValue?: string;
+  healthStatus?: 'Healthy' | 'Warning' | 'Critical';
+  properties: EntityProperty[];
+  documentPreview?: {
+    title: string;
+    code: string;
+    version: string;
+    content: string;
+  };
+}
+
+export interface GraphRelationship {
+  id: string;
+  companyId: string;
+  sourceId: string;
+  targetId: string;
+  relationshipType: GraphRelationshipTypeCode;
+  label: string;
+  effectiveDate: string;
+  sourceReference: string;
+  classification: GraphAccessClassification;
+  allowedRoles: RoleCode[];
+  inferred: boolean;
+  confidence: number; // 1.0 = exact relational link, < 1.0 = rule-based inferred link
+  ruleExplanation: string;
+}
+
+export interface EntityType {
+  code: GraphEntityTypeCode;
+  category: GraphCategory;
+  label: string;
+  colorHex: string;
+  count: number;
+}
+
+export interface RelationshipType {
+  code: GraphRelationshipTypeCode;
+  label: string;
+  semanticMeaning: string;
+  count: number;
+}
+
+export interface GraphSource {
+  id: string;
+  moduleName: string;
+  collectionName: string;
+  recordCount: number;
+  entitiesProduced: number;
+  syncStatus: 'Synced' | 'Warning' | 'Pending';
+  lastSyncedAt: string;
+  deduplicationRule: string;
+}
+
+export interface GraphVersion {
+  id: string;
+  companyId: string;
+  version: string;
+  nodeCount: number;
+  edgeCount: number;
+  checksum: string;
+  createdBy: string;
+  createdAt: string;
+  changelog: string;
+}
+
+export interface GraphSyncJob {
+  id: string;
+  companyId: string;
+  triggeredBy: string;
+  role: RoleCode;
+  startedAt: string;
+  finishedAt: string;
+  durationMs: number;
+  entitiesScanned: number;
+  entitiesResolved: number;
+  duplicatesMerged: number;
+  relationshipsValidated: number;
+  rejectedEdges: number;
+  status: 'Completed' | 'Completed With Warnings';
+  notes: string;
+}
+
+export interface GraphQueryHistory {
+  id: string;
+  companyId: string;
+  actor: string;
+  role: RoleCode;
+  queryType: 'Explore' | 'Search' | 'PathDiscovery' | 'ImpactAnalysis' | 'AI_RAG';
+  queryText: string;
+  resultCount: number;
+  restrictedFilteredCount: number;
+  latencyMs: number;
+  timestamp: string;
+}
+
+export interface GraphPathStep {
+  fromNodeId: string;
+  fromName: string;
+  fromCategory: GraphCategory;
+  fromType: GraphEntityTypeCode;
+  relationshipType: GraphRelationshipTypeCode;
+  toNodeId: string;
+  toName: string;
+  toCategory: GraphCategory;
+  toType: GraphEntityTypeCode;
+  sourceReference: string;
+  confidence: number;
+}
+
+export interface GraphPathResult {
+  sourceId: string;
+  targetId: string;
+  found: boolean;
+  hops: number;
+  steps: GraphPathStep[];
+  summary: string;
+}
+
+export interface GraphImpactItem {
+  hopDistance: number;
+  nodeId: string;
+  name: string;
+  category: GraphCategory;
+  entityType: GraphEntityTypeCode;
+  relationshipPath: string[];
+  impactDirection: 'Positive' | 'Negative' | 'Mitigation' | 'Informational';
+  estimatedDeltaLabel: string;
+  basisExplanation: string;
+  sourceReference: string;
+  mappedNav: NavSectionId;
+}
+
+export interface GraphImpactAnalysisResult {
+  anchorNodeId: string;
+  anchorName: string;
+  anchorEntityType: GraphEntityTypeCode;
+  shockPct: number;
+  maxDepth: number;
+  causalDisclaimer: string;
+  impacts: GraphImpactItem[];
+  financialSummary: {
+    estimatedRevenueImpactPct: number;
+    estimatedCostImpactPct: number;
+    riskEscalationLevel: 'High' | 'Medium' | 'Low';
+    recommendedActionsCount: number;
+  };
+}
+
+export interface GraphSearchResult {
+  entity: GraphEntity;
+  matchScore: number;
+  matchKind: 'Exact' | 'Keyword' | 'Semantic' | 'Relationship' | 'Document';
+  matchedSnippet: string;
+  relatedEntities: { id: string; name: string; entityType: GraphEntityTypeCode; relation: GraphRelationshipTypeCode }[];
+  samplePath: string[];
+}
+
+export interface KnowledgeGraphBundle {
+  company: {
+    id: string;
+    code: string;
+    name: string;
+    organizationId: string;
+  };
+  viewMode: GraphViewMode;
+  role: RoleCode;
+  centerNodeId: string;
+  nodes: GraphEntity[];
+  relationships: GraphRelationship[];
+  allAccessibleNodesSummary: {
+    id: string;
+    code: string;
+    name: string;
+    category: GraphCategory;
+    entityType: GraphEntityTypeCode;
+    classification: GraphAccessClassification;
+    sourceModule: string;
+  }[];
+  entityTypes: EntityType[];
+  relationshipTypes: RelationshipType[];
+  sources: GraphSource[];
+  versions: GraphVersion[];
+  syncJobs: GraphSyncJob[];
+  queryHistory: GraphQueryHistory[];
+  activePath: GraphPathResult | null;
+  impactAnalysis: GraphImpactAnalysisResult | null;
+  stats: {
+    totalNodesInTenant: number;
+    accessibleNodesCount: number;
+    restrictedNodesHidden: number;
+    totalEdgesInTenant: number;
+    accessibleEdgesCount: number;
+    restrictedEdgesHidden: number;
+    clusterRecommended: boolean;
+    retentionDays: number;
+  };
+}
+
+// ============================================================================
+// EOS AI AGENT WORKFORCE (§2–§12)
+// ============================================================================
+export type AgentRiskLevel = 1 | 2 | 3 | 4;
+
+export type AgentRolloutPhase =
+  | 'Phase 1: Read-Only'
+  | 'Phase 2: Draft Creation'
+  | 'Phase 3: Controlled Workflow';
+
+export type AgentOperationalStatus = 'Active' | 'Suspended' | 'Killed';
+
+export type AgentModelProvider =
+  | 'Google Gemini'
+  | 'Enterprise OpenAI Gateway'
+  | 'Private Anthropic VPC'
+  | 'Local Guardrail LLM';
+
+export interface AgentCapability {
+  id: string;
+  agentId: string;
+  name: string;
+  description: string;
+  riskLevel: AgentRiskLevel;
+}
+
+export interface AgentPermission {
+  id: string;
+  agentId: string;
+  allowedRoles: RoleCode[];
+  maxRiskLevel: AgentRiskLevel;
+  canReadConfidential: boolean;
+  canCreateDraft: boolean;
+  canSubmitWorkflow: boolean;
+  level4AlwaysRequiresHuman: true;
+}
+
+export interface AgentModelConfig {
+  id: string;
+  provider: AgentModelProvider;
+  modelIdentifier: string;
+  maxTokens: number;
+  temperature: number;
+  timeoutMs: number;
+  retryCount: number;
+  fallbackModel: string;
+  costPer1kTokensIdr: number;
+  active: boolean;
+}
+
+export interface AgentDefinition {
+  id: string;
+  code: string;
+  name: string;
+  roleTitle: string;
+  description: string;
+  specialty:
+    | 'Executive'
+    | 'Finance'
+    | 'Strategy'
+    | 'Sales'
+    | 'Procurement'
+    | 'Operations'
+    | 'HR'
+    | 'Risk'
+    | 'Audit'
+    | 'Research'
+    | 'Custom';
+  colorHex: string;
+  status: AgentOperationalStatus;
+  rolloutPhase: AgentRolloutPhase;
+  capabilities: AgentCapability[];
+  allowedToolCodes: string[];
+  knowledgeScope: string[];
+  permissions: AgentPermission;
+  modelConfigId: string;
+  isCustom: boolean;
+}
+
+export interface AgentTool {
+  code: string;
+  name: string;
+  category:
+    | 'Database Query'
+    | 'Financial Calc'
+    | 'Reporting'
+    | 'Document Search'
+    | 'Knowledge Graph'
+    | 'Workflow'
+    | 'Forecasting'
+    | 'Notification';
+  riskLevel: AgentRiskLevel;
+  description: string;
+  enabled: boolean;
+}
+
+export interface AgentToolCall {
+  id: string;
+  executionId: string;
+  stepId: string;
+  agentId: string;
+  toolCode: string;
+  sanitizedArgsSummary: string;
+  resultStatus: 'Authorized' | 'Blocked' | 'Failed';
+  evidenceCount: number;
+  durationMs: number;
+  timestamp: string;
+}
+
+export interface AgentExecutionStep {
+  id: string;
+  executionId: string;
+  stepOrder: number;
+  agentId: string;
+  agentName: string;
+  roleLabel: string;
+  phase: 'Sequential' | 'Parallel' | 'Conditional' | 'Aggregation';
+  actionSummary: string;
+  status: 'Pending' | 'Running' | 'Completed' | 'Blocked' | 'Failed';
+  inputHandoff: string;
+  outputSummary: string;
+  durationMs: number;
+  evidenceCodes: string[];
+}
+
+export interface AgentExecution {
+  id: string;
+  taskId: string;
+  companyId: string;
+  orchestratorMode: 'Single' | 'Sequential' | 'Parallel' | 'Conditional';
+  startedAt: string;
+  finishedAt: string;
+  totalDurationMs: number;
+  totalCostIdr: number;
+  status: 'Running' | 'Completed' | 'Waiting Approval' | 'Failed' | 'Aborted';
+  killSwitchTriggered: boolean;
+  steps: AgentExecutionStep[];
+}
+
+export interface AgentTask {
+  id: string;
+  companyId: string;
+  taskCode: string;
+  requester: string;
+  role: RoleCode;
+  title: string;
+  prompt: string;
+  assignedAgentIds: string[];
+  orchestratorMode: 'Single' | 'Sequential' | 'Parallel' | 'Conditional';
+  lifecycleStage:
+    | '1. Submitted'
+    | '2. Permission Verified'
+    | '3. Intent Classified'
+    | '4. Decomposed'
+    | '5. Agent Assigned'
+    | '6. Tool Authorized'
+    | '7. Executed'
+    | '8. Validated'
+    | '9. Waiting Human Approval'
+    | '10. Delivered'
+    | '11. Audited';
+  status: 'Queued' | 'Running' | 'Waiting Approval' | 'Completed' | 'Failed' | 'Aborted';
+  priority: 'High' | 'Medium' | 'Low';
+  riskLevel: AgentRiskLevel;
+  executionPlan: string[];
+  outputSummary: string;
+  evidenceRefs: { code: string; label: string; mappedNav: NavSectionId }[];
+  approvalStatus: 'Not Required' | 'Pending Level 4 Approval' | 'Approved' | 'Rejected';
+  durationMs: number;
+  costEstimateIdr: number;
+  executionId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AgentMemory {
+  id: string;
+  companyId: string;
+  agentId: string;
+  roleScope: RoleCode;
+  conversationContext: string[];
+  taskHistorySummary: string;
+  approvedOrgContext: string;
+  knowledgeRefs: string[];
+  maskedSensitiveFieldsCount: number;
+  updatedAt: string;
+}
+
+export interface AgentApproval {
+  id: string;
+  taskId: string;
+  companyId: string;
+  taskCode: string;
+  actionTitle: string;
+  riskLevel: 3 | 4;
+  requestedByAgentId: string;
+  requestedByAgentName: string;
+  payloadSummary: string;
+  impactEstimate: string;
+  status: 'Pending' | 'Approved' | 'Rejected';
+  decidedBy: string | null;
+  decidedRole: RoleCode | null;
+  comment: string;
+  timestamp: string;
+}
+
+export interface AgentEvaluation {
+  agentId: string;
+  agentName: string;
+  specialty: string;
+  completionRatePct: number;
+  accuracyPct: number;
+  evidenceQualityPct: number;
+  toolUsageEfficiencyPct: number;
+  avgLatencyMs: number;
+  totalCostIdr: number;
+  roiMultiple: number;
+  humanFeedbackScore: number; // 1.0 - 5.0
+  completedCount: number;
+  failedCount: number;
+}
+
+export interface AgentAuditLog {
+  id: string;
+  companyId: string;
+  actor: string;
+  role: RoleCode;
+  agentId: string;
+  taskId: string | null;
+  action: string;
+  toolCode: string | null;
+  policyCheckResult:
+    | 'ALLOWED'
+    | 'BLOCKED_RBAC'
+    | 'BLOCKED_PROMPT_INJECTION'
+    | 'BLOCKED_KILL_SWITCH'
+    | 'REQUIRES_HUMAN_APPROVAL'
+    | 'RATE_LIMITED';
+  detail: string;
+  timestamp: string;
+}
+
+export interface AiWorkforceBundle {
+  company: {
+    id: string;
+    code: string;
+    name: string;
+  };
+  role: RoleCode;
+  killSwitchActive: boolean;
+  executionBudgetIdr: number;
+  totalCostSpentIdr: number;
+  agents: AgentDefinition[];
+  modelConfigs: AgentModelConfig[];
+  tools: AgentTool[];
+  tasks: AgentTask[];
+  executions: AgentExecution[];
+  toolCalls: AgentToolCall[];
+  memories: AgentMemory[];
+  approvals: AgentApproval[];
+  evaluations: AgentEvaluation[];
+  auditLogs: AgentAuditLog[];
+  kpis: {
+    activeAgentsCount: number;
+    totalAgentsCount: number;
+    runningAndQueuedCount: number;
+    completedCount: number;
+    failedCount: number;
+    completionRatePct: number;
+    overallAccuracyPct: number;
+    avgLatencyMs: number;
+    roiMultiple: number;
+    totalCostIdr: number;
+    pendingApprovalsCount: number;
+  };
+  performanceTrend: {
+    weekLabel: string;
+    accuracyPct: number;
+    successRatePct: number;
+  }[];
+}
+
+
+
+
+
