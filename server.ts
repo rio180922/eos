@@ -2,7 +2,7 @@ import express from 'express';
 import dotenv from 'dotenv';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, Type } from '@google/genai';
 import {
   applyJournalToCoA,
   appendAuditLog,
@@ -95,7 +95,36 @@ import {
   AgentOperationalStatus,
   AgentRiskLevel,
   AgentRolloutPhase,
+  IBPAiDraftOutput,
+  IbpDepartmentCode,
+  IbpScenarioType,
+  IbpWorkflowStage,
+  BusinessDriver,
+  DriverAiDraftOutput,
+  DriverAssumption,
+  DriverCategoryId,
+  DriverDependency,
+  DriverFinancialLineTarget,
+  DriverFormula,
+  DriverModelVersion,
+  DriverScenario,
+  DriverUnitType,
 } from './src/types/ebos';
+import {
+  buildIbpWorkspaceBundle,
+  buildScenarioVariantFromBase,
+  inspectIbpInputsCompleteness,
+  parseCsvOrTabularUpload,
+  recalculateIbpPlan,
+  seedIbpForCompany,
+} from './server/ibpEngine';
+import {
+  ALL_PERIODS,
+  buildDriverWorkspaceBundle,
+  HISTORICAL_PERIOD_SET,
+  recalculateDriverScenario,
+  validateDriverFormulaSpec,
+} from './server/driverPlanningEngine';
 
 dotenv.config();
 
@@ -3555,6 +3584,1968 @@ ${contextText}`;
     }
   });
 
+  // ============================================================================
+  // EOS INTEGRATED BUSINESS PLANNING (IBP) APIs
+  // ============================================================================
+  const IBP_WORKFLOW_STAGES: IbpWorkflowStage[] = [
+    'Business Assumptions',
+    'Sales Planning',
+    'Demand Planning',
+    'Supply Planning',
+    'Operational Planning',
+    'Financial Planning',
+    'Management Review',
+    'Approved',
+  ];
+
+  app.get('/api/v1/ibp', (req, res) => {
+    const db = loadDatabase();
+    const role = parseRoleHeader(req.headers['x-ebos-role'] || req.query.role);
+    const companyId = String(req.query.companyId || db.companies[0]?.id || 'comp-01');
+    const planId = req.query.planId ? String(req.query.planId) : undefined;
+    const bundle = buildIbpWorkspaceBundle(db, companyId, role, planId);
+    res.json({ ok: true, data: bundle });
+  });
+
+  app.post('/api/v1/ibp/cycles', (req, res) => {
+    const db = loadDatabase();
+    const role = parseRoleHeader(req.headers['x-ebos-role']);
+    const actor = String(req.headers['x-ebos-actor'] || 'Executive Workspace');
+    const { companyId, action, cycleId, name, cadence, fiscalYear, periods, targetStage } = req.body as {
+      companyId?: string;
+      action?: 'create' | 'advance_stage';
+      cycleId?: string;
+      name?: string;
+      cadence?: 'Monthly' | 'Quarterly' | 'Annual';
+      fiscalYear?: number;
+      periods?: string[];
+      targetStage?: IbpWorkflowStage;
+    };
+
+    const cid = companyId || db.companies[0]?.id || 'comp-01';
+    const company = db.companies.find((c) => c.id === cid) || db.companies[0];
+
+    if (role === 'analyst') {
+      return res.status(403).json({
+        ok: false,
+        error: 'Role Analyst hanya memiliki akses baca/simulasi dan tidak diizinkan mengubah siklus IBP korporat.',
+      });
+    }
+
+    if (!Array.isArray(db.ibpCycles)) db.ibpCycles = [];
+
+    if (action === 'advance_stage' && cycleId) {
+      const cyc = db.ibpCycles.find((c) => c.id === cycleId && c.companyId === company.id);
+      if (!cyc) {
+        return res.status(404).json({ ok: false, error: 'IBP Cycle tidak ditemukan.' });
+      }
+      const nextIdx = Math.min(
+        IBP_WORKFLOW_STAGES.length - 1,
+        IBP_WORKFLOW_STAGES.indexOf(cyc.currentStage) + 1
+      );
+      const nextStage = targetStage && IBP_WORKFLOW_STAGES.includes(targetStage)
+        ? targetStage
+        : IBP_WORKFLOW_STAGES[nextIdx];
+      const prevStage = cyc.currentStage;
+      cyc.currentStage = nextStage;
+      cyc.status = nextStage === 'Approved' ? 'Locked' : nextStage === 'Management Review' ? 'In Review' : 'Active';
+      cyc.updatedAt = new Date().toISOString();
+
+      appendAuditLog(db, {
+        organizationId: company.organizationId,
+        companyId: company.id,
+        actor,
+        role,
+        action: 'UPDATE',
+        resource: 'ibp_cycles',
+        resourceId: cyc.id,
+        beforeSummary: `Stage: ${prevStage}`,
+        afterSummary: `Stage: ${nextStage}`,
+        result: 'SUCCESS',
+      });
+      saveDatabase(db);
+      return res.json({ ok: true, data: cyc });
+    }
+
+    const yr = Number(fiscalYear || 2027);
+    const cycPeriods = Array.isArray(periods) && periods.length > 0
+      ? periods
+      : [`${yr}-Q1`, `${yr}-Q2`, `${yr}-Q3`, `${yr}-Q4`];
+    const newCycle = {
+      id: `ibp-cyc-${company.id}-${Date.now()}`,
+      companyId: company.id,
+      code: `IBP-${yr}-${company.code}-${(db.ibpCycles.filter((c) => c.companyId === company.id).length + 1)}`,
+      name: String(name || `Siklus IBP ${cadence || 'Quarterly'} ${yr} — ${company.name}`),
+      cadence: cadence || 'Quarterly',
+      fiscalYear: yr,
+      periods: cycPeriods,
+      currentStage: 'Business Assumptions' as IbpWorkflowStage,
+      status: 'Active' as const,
+      owner: actor,
+      reviewDate: `${yr}-01-15`,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    db.ibpCycles.unshift(newCycle);
+
+    appendAuditLog(db, {
+      organizationId: company.organizationId,
+      companyId: company.id,
+      actor,
+      role,
+      action: 'CREATE',
+      resource: 'ibp_cycles',
+      resourceId: newCycle.id,
+      beforeSummary: 'None',
+      afterSummary: `${newCycle.code} (${newCycle.cadence})`,
+      result: 'SUCCESS',
+    });
+    saveDatabase(db);
+    return res.status(201).json({ ok: true, data: newCycle });
+  });
+
+  app.post('/api/v1/ibp/plans', (req, res) => {
+    const db = loadDatabase();
+    const role = parseRoleHeader(req.headers['x-ebos-role']);
+    const actor = String(req.headers['x-ebos-actor'] || 'Executive Workspace');
+    const {
+      companyId,
+      sourcePlanId,
+      name,
+      scenarioType,
+      notes,
+      salesVolumeDeltaPct,
+      sellingPriceDeltaPct,
+      materialCostDeltaPct,
+      capacityBoostPct,
+      capexOverrideIdr,
+    } = req.body as {
+      companyId?: string;
+      sourcePlanId?: string;
+      name?: string;
+      scenarioType?: IbpScenarioType;
+      notes?: string;
+      salesVolumeDeltaPct?: number;
+      sellingPriceDeltaPct?: number;
+      materialCostDeltaPct?: number;
+      capacityBoostPct?: number;
+      capexOverrideIdr?: number;
+    };
+
+    const cid = companyId || db.companies[0]?.id || 'comp-01';
+    const company = db.companies.find((c) => c.id === cid) || db.companies[0];
+    if (!Array.isArray(db.ibpPlans) || db.ibpPlans.length === 0) {
+      const seeded = seedIbpForCompany(db, company.id);
+      db.ibpPlans = seeded.plans;
+    }
+    const sourcePlan =
+      db.ibpPlans.find((p) => p.id === sourcePlanId && p.companyId === company.id) ||
+      db.ibpPlans.find((p) => p.companyId === company.id);
+    if (!sourcePlan) {
+      return res.status(404).json({ ok: false, error: 'Plan sumber IBP tidak ditemukan.' });
+    }
+
+    const nextVerNum =
+      db.ibpPlans.filter((p) => p.companyId === company.id && p.scenarioType === (scenarioType || 'Custom Case')).length + 1;
+    const planId = `ibp-plan-${company.id}-${Date.now()}`;
+    const newPlan = buildScenarioVariantFromBase(db, sourcePlan, {
+      id: planId,
+      code: `IBP-${company.code}-${Date.now().toString().slice(-4)}`,
+      name: String(name || `${scenarioType || 'Custom Case'} v${nextVerNum}.0 — ${company.code}`),
+      scenarioType: scenarioType || 'Custom Case',
+      versionNumber: nextVerNum,
+      versionLabel: `v${nextVerNum}.0 (${scenarioType || 'Custom Case'})`,
+      owner: actor,
+      notes: String(notes || 'Dibuat dari baseline IBP terintegrasi.'),
+      salesVolumeDeltaPct: Number(salesVolumeDeltaPct || 0),
+      sellingPriceDeltaPct: Number(sellingPriceDeltaPct || 0),
+      materialCostDeltaPct: Number(materialCostDeltaPct || 0),
+      capacityBoostPct: Number(capacityBoostPct || 0),
+      capexOverrideIdr: typeof capexOverrideIdr === 'number' ? capexOverrideIdr : undefined,
+    });
+
+    db.ibpPlans.unshift(newPlan);
+    if (!Array.isArray(db.ibpPlanVersions)) db.ibpPlanVersions = [];
+    db.ibpPlanVersions.unshift({
+      id: `ibp-ver-${Date.now()}`,
+      planId: newPlan.id,
+      cycleId: newPlan.cycleId,
+      companyId: company.id,
+      versionNumber: newPlan.versionNumber,
+      versionLabel: newPlan.versionLabel,
+      scenarioType: newPlan.scenarioType,
+      status: 'Draft',
+      changeSummary: newPlan.notes,
+      manualOverrideCount: 0,
+      revenueTotalIdr: newPlan.financialSummary.totals.revenueIdr,
+      ebitdaTotalIdr: newPlan.financialSummary.totals.ebitdaIdr,
+      freeCashFlowTotalIdr: newPlan.financialSummary.totals.freeCashFlowIdr,
+      openCriticalGaps: newPlan.reconciliationResults.filter((r) => r.severity === 'Critical').length,
+      createdBy: actor,
+      createdAt: new Date().toISOString(),
+    });
+
+    appendAuditLog(db, {
+      organizationId: company.organizationId,
+      companyId: company.id,
+      actor,
+      role,
+      action: 'CREATE',
+      resource: 'ibp_plans',
+      resourceId: newPlan.id,
+      beforeSummary: sourcePlan.code,
+      afterSummary: `${newPlan.name} (${newPlan.scenarioType})`,
+      result: 'SUCCESS',
+    });
+    saveDatabase(db);
+    return res.status(201).json({ ok: true, data: newPlan });
+  });
+
+  app.patch('/api/v1/ibp/plans/:id/dimensions', (req, res) => {
+    const db = loadDatabase();
+    const role = parseRoleHeader(req.headers['x-ebos-role']);
+    const actor = String(req.headers['x-ebos-actor'] || 'Executive Workspace');
+    const idx = (db.ibpPlans || []).findIndex((p) => p.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ ok: false, error: 'IBP Plan tidak ditemukan.' });
+    }
+
+    const plan = db.ibpPlans![idx];
+    const company = db.companies.find((c) => c.id === plan.companyId) || db.companies[0];
+
+    // Business Rule: Prevent unauthorized modification of approved/locked plans
+    if (plan.locked || plan.status === 'Approved' || plan.status === 'Locked') {
+      appendAuditLog(db, {
+        organizationId: company.organizationId,
+        companyId: company.id,
+        actor,
+        role,
+        action: 'UPDATE',
+        resource: 'ibp_plans',
+        resourceId: plan.id,
+        beforeSummary: `Locked (${plan.versionLabel})`,
+        afterSummary: 'Rejected modification of locked plan',
+        result: 'DENIED',
+      });
+      saveDatabase(db);
+      return res.status(403).json({
+        ok: false,
+        error: `Plan ${plan.versionLabel} sudah berstatus Approved/Locked. Buat versi skenario baru untuk melakukan revisi.`,
+      });
+    }
+
+    if (role === 'analyst') {
+      return res.status(403).json({
+        ok: false,
+        error: 'Role Analyst tidak diizinkan mengubah angka rencana konsolidasi secara permanen.',
+      });
+    }
+
+    const {
+      section,
+      rowId,
+      patch,
+      justification,
+      capexPlannedIdr,
+      dsoDaysAssumption,
+      dpoDaysAssumption,
+    } = req.body as {
+      section?: 'sales' | 'demand' | 'supply' | 'production' | 'capacity' | 'procurement' | 'financial_assumptions';
+      rowId?: string;
+      patch?: Record<string, unknown>;
+      justification?: string;
+      capexPlannedIdr?: number;
+      dsoDaysAssumption?: number;
+      dpoDaysAssumption?: number;
+    };
+
+    if (section === 'financial_assumptions') {
+      if (typeof capexPlannedIdr === 'number') plan.capexPlannedIdr = Math.max(0, capexPlannedIdr);
+      if (typeof dsoDaysAssumption === 'number') plan.dsoDaysAssumption = Math.max(1, Math.min(180, dsoDaysAssumption));
+      if (typeof dpoDaysAssumption === 'number') plan.dpoDaysAssumption = Math.max(1, Math.min(180, dpoDaysAssumption));
+    } else if (section === 'sales' && rowId && patch) {
+      const r = plan.salesPlans.find((x) => x.id === rowId);
+      if (r) {
+        if (typeof patch.targetVolumeUnits === 'number') r.targetVolumeUnits = Math.max(0, patch.targetVolumeUnits);
+        if (typeof patch.sellingPriceIdr === 'number') r.sellingPriceIdr = Math.max(0, patch.sellingPriceIdr);
+        if (typeof patch.promotionDiscountPct === 'number') r.promotionDiscountPct = Math.max(0, Math.min(80, patch.promotionDiscountPct));
+        if (typeof patch.revenueTargetIdr === 'number') {
+          if (!justification?.trim()) {
+            return res.status(400).json({ ok: false, error: 'Manual override Revenue wajib menyertakan justifikasi.' });
+          }
+          r.revenueTargetIdr = Math.max(0, patch.revenueTargetIdr);
+          r.manualOverrideReason = justification.trim();
+        } else {
+          r.manualOverrideReason = undefined;
+        }
+        r.updatedBy = actor;
+      }
+    } else if (section === 'demand' && rowId && patch) {
+      const r = plan.demandPlans.find((x) => x.id === rowId);
+      if (r) {
+        if (typeof patch.marketGrowthPct === 'number') r.marketGrowthPct = patch.marketGrowthPct;
+        if (typeof patch.promoUpliftPct === 'number') r.promoUpliftPct = patch.promoUpliftPct;
+        if (typeof patch.humanAdjustmentUnits === 'number') {
+          if (patch.humanAdjustmentUnits !== 0 && !justification?.trim()) {
+            return res.status(400).json({ ok: false, error: 'Penyesuaian Demand manual wajib menyertakan justifikasi.' });
+          }
+          r.humanAdjustmentUnits = patch.humanAdjustmentUnits;
+          r.overrideJustification = justification?.trim() || r.overrideJustification;
+        }
+      }
+    } else if (section === 'supply' && rowId && patch) {
+      const r = plan.supplyPlans.find((x) => x.id === rowId);
+      if (r) {
+        if (typeof patch.plannedProcurementUnits === 'number') r.plannedProcurementUnits = Math.max(0, patch.plannedProcurementUnits);
+        if (typeof patch.safetyStockUnits === 'number') r.safetyStockUnits = Math.max(0, patch.safetyStockUnits);
+      }
+    } else if (section === 'production' && rowId && patch) {
+      const r = plan.productionPlans.find((x) => x.id === rowId);
+      if (r) {
+        if (typeof patch.plannedProductionUnits === 'number') r.plannedProductionUnits = Math.max(0, patch.plannedProductionUnits);
+        if (typeof patch.machineCapacityUnits === 'number') r.machineCapacityUnits = Math.max(0, patch.machineCapacityUnits);
+        if (typeof patch.materialAvailableUnits === 'number') r.materialAvailableUnits = Math.max(0, patch.materialAvailableUnits);
+      }
+    } else if (section === 'capacity' && rowId && patch) {
+      const r = plan.capacityPlans.find((x) => x.id === rowId);
+      if (r) {
+        if (typeof patch.machineHoursAvailable === 'number') r.machineHoursAvailable = Math.max(1, patch.machineHoursAvailable);
+        if (typeof patch.workforceHeadcountAvailable === 'number') r.workforceHeadcountAvailable = Math.max(1, patch.workforceHeadcountAvailable);
+        if (typeof patch.operationalCostIdr === 'number') r.operationalCostIdr = Math.max(0, patch.operationalCostIdr);
+      }
+    } else if (section === 'procurement' && rowId && patch) {
+      const r = plan.procurementPlans.find((x) => x.id === rowId);
+      if (r) {
+        if (typeof patch.orderedQtyUnits === 'number') r.orderedQtyUnits = Math.max(0, patch.orderedQtyUnits);
+        if (typeof patch.unitCostIdr === 'number') r.unitCostIdr = Math.max(0, patch.unitCostIdr);
+      }
+    }
+
+    plan.updatedAt = new Date().toISOString();
+    const recalculated = recalculateIbpPlan(db, plan);
+    db.ibpPlans![idx] = recalculated;
+
+    if (justification?.trim()) {
+      if (!Array.isArray(db.ibpApprovals)) db.ibpApprovals = [];
+      db.ibpApprovals.unshift({
+        id: `ibp-apr-${Date.now()}`,
+        cycleId: recalculated.cycleId,
+        planId: recalculated.id,
+        companyId: company.id,
+        versionLabel: recalculated.versionLabel,
+        action: 'Override Recorded',
+        actor,
+        role,
+        comment: `${section || 'plan'}: ${justification.trim()}`,
+        timestamp: new Date().toISOString(),
+      });
+    }
+
+    appendAuditLog(db, {
+      organizationId: company.organizationId,
+      companyId: company.id,
+      actor,
+      role,
+      action: 'UPDATE',
+      resource: 'ibp_plans',
+      resourceId: recalculated.id,
+      beforeSummary: `Section ${section || 'assumptions'}`,
+      afterSummary: `Recalculated EBITDA Rp ${Math.round(recalculated.financialSummary.totals.ebitdaIdr).toLocaleString('id-ID')}`,
+      result: 'SUCCESS',
+    });
+    saveDatabase(db);
+    return res.json({ ok: true, data: recalculated });
+  });
+
+  app.post('/api/v1/ibp/plans/:id/submit', (req, res) => {
+    const db = loadDatabase();
+    const role = parseRoleHeader(req.headers['x-ebos-role']);
+    const actor = String(req.headers['x-ebos-actor'] || 'Department Lead');
+    const { department, keyAssumptions, reviewComment } = req.body as {
+      department?: IbpDepartmentCode;
+      keyAssumptions?: string;
+      reviewComment?: string;
+    };
+
+    const plan = (db.ibpPlans || []).find((p) => p.id === req.params.id);
+    if (!plan) return res.status(404).json({ ok: false, error: 'IBP Plan tidak ditemukan.' });
+    const company = db.companies.find((c) => c.id === plan.companyId) || db.companies[0];
+
+    const dept: IbpDepartmentCode = department || 'Sales';
+    const sub = {
+      id: `ibp-sub-${Date.now()}`,
+      planId: plan.id,
+      cycleId: plan.cycleId,
+      companyId: company.id,
+      department: dept,
+      submittedBy: actor,
+      role,
+      summaryMetrics: {
+        revenueOrVolumeLabel:
+          dept === 'Sales' || dept === 'Finance'
+            ? `Revenue Rp ${Math.round(plan.financialSummary.totals.revenueIdr).toLocaleString('id-ID')}`
+            : `${plan.demandPlans.reduce((s, d) => s + d.consensusDemandUnits, 0).toLocaleString('id-ID')} unit konsensus`,
+        costOrCapacityLabel: `COGS Rp ${Math.round(plan.financialSummary.totals.cogsIdr).toLocaleString('id-ID')}`,
+        keyAssumptions: String(keyAssumptions || `Pengajuan rencana departemen ${dept}`),
+      },
+      status: 'Submitted' as const,
+      reviewComment: String(reviewComment || 'Siap ditinjau pada rapat Management Review IBP.'),
+      submittedAt: new Date().toISOString(),
+    };
+
+    if (!Array.isArray(db.ibpPlanSubmissions)) db.ibpPlanSubmissions = [];
+    db.ibpPlanSubmissions.unshift(sub);
+    if (plan.status === 'Draft') {
+      plan.status = 'Submitted';
+    }
+    plan.updatedAt = new Date().toISOString();
+
+    appendAuditLog(db, {
+      organizationId: company.organizationId,
+      companyId: company.id,
+      actor,
+      role,
+      action: 'CREATE',
+      resource: 'ibp_submissions',
+      resourceId: sub.id,
+      beforeSummary: dept,
+      afterSummary: `Submitted (${plan.versionLabel})`,
+      result: 'SUCCESS',
+    });
+    saveDatabase(db);
+    return res.status(201).json({ ok: true, data: sub });
+  });
+
+  app.post('/api/v1/ibp/plans/:id/consensus', (req, res) => {
+    const db = loadDatabase();
+    const role = parseRoleHeader(req.headers['x-ebos-role']);
+    const actor = String(req.headers['x-ebos-actor'] || 'Executive Approver');
+    const { decision, meetingNotes, createNewVersion } = req.body as {
+      decision?: 'Approved' | 'Rejected';
+      meetingNotes?: string;
+      createNewVersion?: boolean;
+    };
+
+    const planIdx = (db.ibpPlans || []).findIndex((p) => p.id === req.params.id);
+    if (planIdx === -1) return res.status(404).json({ ok: false, error: 'IBP Plan tidak ditemukan.' });
+
+    const plan = db.ibpPlans![planIdx];
+    const company = db.companies.find((c) => c.id === plan.companyId) || db.companies[0];
+
+    if (role !== 'owner' && role !== 'director' && role !== 'finance_lead') {
+      appendAuditLog(db, {
+        organizationId: company.organizationId,
+        companyId: company.id,
+        actor,
+        role,
+        action: 'APPROVE',
+        resource: 'ibp_consensus',
+        resourceId: plan.id,
+        beforeSummary: plan.versionLabel,
+        afterSummary: 'Denied unauthorized consensus approval',
+        result: 'DENIED',
+      });
+      saveDatabase(db);
+      return res.status(403).json({
+        ok: false,
+        error: 'Hanya Owner, Director, atau Finance Lead yang berwenang mengesahkan & mengunci Consensus Integrated Plan.',
+      });
+    }
+
+    const recalculated = recalculateIbpPlan(db, plan);
+    const isApproved = decision !== 'Rejected';
+
+    if (isApproved) {
+      if (createNewVersion) {
+        recalculated.versionNumber += 1;
+        recalculated.versionLabel = `v${recalculated.versionNumber}.0 (Approved Consensus)`;
+      } else {
+        recalculated.versionLabel = `${recalculated.versionLabel} · Approved`;
+      }
+      recalculated.status = 'Approved';
+      recalculated.isConsensusBaseline = true;
+      recalculated.locked = true;
+    } else {
+      recalculated.status = 'In Review';
+      recalculated.locked = false;
+    }
+    recalculated.updatedAt = new Date().toISOString();
+    db.ibpPlans![planIdx] = recalculated;
+
+    // Mark cycle & departmental submissions
+    const cyc = (db.ibpCycles || []).find((c) => c.id === recalculated.cycleId);
+    if (cyc && isApproved) {
+      cyc.currentStage = 'Approved';
+      cyc.status = 'Locked';
+      cyc.updatedAt = new Date().toISOString();
+    }
+
+    if (isApproved) {
+      (db.ibpPlanSubmissions || [])
+        .filter((s) => s.planId === recalculated.id)
+        .forEach((s) => {
+          s.status = 'Accepted into Consensus';
+        });
+    }
+
+    if (!Array.isArray(db.ibpConsensusPlans)) db.ibpConsensusPlans = [];
+    let consensusRecord = null;
+    if (isApproved) {
+      consensusRecord = {
+        id: `ibp-cons-${Date.now()}`,
+        cycleId: recalculated.cycleId,
+        companyId: company.id,
+        approvedPlanId: recalculated.id,
+        approvedVersionLabel: recalculated.versionLabel,
+        approvedBy: actor,
+        approvedRole: role,
+        meetingNotes: String(meetingNotes || 'Disetujui lintas Sales, Demand, Supply, Operations & Finance.'),
+        revenueTargetIdr: recalculated.financialSummary.totals.revenueIdr,
+        ebitdaTargetIdr: recalculated.financialSummary.totals.ebitdaIdr,
+        freeCashFlowTargetIdr: recalculated.financialSummary.totals.freeCashFlowIdr,
+        unresolvedGapCount: recalculated.reconciliationResults.filter((r) => !r.resolved).length,
+        approvedAt: new Date().toISOString(),
+      };
+      db.ibpConsensusPlans.unshift(consensusRecord);
+    }
+
+    if (!Array.isArray(db.ibpPlanVersions)) db.ibpPlanVersions = [];
+    db.ibpPlanVersions.unshift({
+      id: `ibp-ver-${Date.now()}`,
+      planId: recalculated.id,
+      cycleId: recalculated.cycleId,
+      companyId: company.id,
+      versionNumber: recalculated.versionNumber,
+      versionLabel: recalculated.versionLabel,
+      scenarioType: recalculated.scenarioType,
+      status: isApproved ? 'Approved' : 'Submitted',
+      changeSummary: String(meetingNotes || (isApproved ? 'Consensus Plan disetujui & dikunci.' : 'Revisi diminta pada Management Review.')),
+      manualOverrideCount: recalculated.salesPlans.filter((s) => s.manualOverrideReason).length + recalculated.demandPlans.filter((d) => d.humanAdjustmentUnits !== 0).length,
+      revenueTotalIdr: recalculated.financialSummary.totals.revenueIdr,
+      ebitdaTotalIdr: recalculated.financialSummary.totals.ebitdaIdr,
+      freeCashFlowTotalIdr: recalculated.financialSummary.totals.freeCashFlowIdr,
+      openCriticalGaps: recalculated.reconciliationResults.filter((r) => r.severity === 'Critical').length,
+      createdBy: actor,
+      createdAt: new Date().toISOString(),
+    });
+
+    if (!Array.isArray(db.ibpApprovals)) db.ibpApprovals = [];
+    db.ibpApprovals.unshift({
+      id: `ibp-apr-${Date.now()}`,
+      cycleId: recalculated.cycleId,
+      planId: recalculated.id,
+      companyId: company.id,
+      versionLabel: recalculated.versionLabel,
+      action: isApproved ? 'Approved' : 'Rejected',
+      actor,
+      role,
+      comment: String(meetingNotes || 'Keputusan Management Review IBP.'),
+      timestamp: new Date().toISOString(),
+    });
+
+    appendAuditLog(db, {
+      organizationId: company.organizationId,
+      companyId: company.id,
+      actor,
+      role,
+      action: isApproved ? 'APPROVE' : 'REJECT',
+      resource: 'ibp_consensus',
+      resourceId: recalculated.id,
+      beforeSummary: recalculated.code,
+      afterSummary: `${recalculated.versionLabel} (${recalculated.status})`,
+      result: 'SUCCESS',
+    });
+    saveDatabase(db);
+    return res.json({ ok: true, data: { plan: recalculated, consensus: consensusRecord } });
+  });
+
+  app.post('/api/v1/ibp/decisions', (req, res) => {
+    const db = loadDatabase();
+    const role = parseRoleHeader(req.headers['x-ebos-role']);
+    const actor = String(req.headers['x-ebos-actor'] || 'Executive Workspace');
+    const { companyId, cycleId, planId, title, decisionSummary, impactedDepartments, financialImpactIdr } = req.body as {
+      companyId?: string;
+      cycleId?: string;
+      planId?: string;
+      title: string;
+      decisionSummary: string;
+      impactedDepartments?: IbpDepartmentCode[];
+      financialImpactIdr?: number;
+    };
+
+    if (!title?.trim()) {
+      return res.status(400).json({ ok: false, error: 'Judul keputusan manajemen wajib diisi.' });
+    }
+    const cid = companyId || db.companies[0]?.id || 'comp-01';
+    const company = db.companies.find((c) => c.id === cid) || db.companies[0];
+    if (!Array.isArray(db.ibpDecisions)) db.ibpDecisions = [];
+
+    const dec = {
+      id: `ibp-dec-${Date.now()}`,
+      cycleId: cycleId || `ibp-cyc-${company.id}`,
+      planId: planId || `ibp-plan-${company.id}-base`,
+      companyId: company.id,
+      code: `DEC-IBP-${company.code}-${String(db.ibpDecisions.filter((d) => d.companyId === company.id).length + 1).padStart(2, '0')}`,
+      title: title.trim(),
+      decisionSummary: String(decisionSummary || '').trim(),
+      impactedDepartments: impactedDepartments?.length ? impactedDepartments : (['Sales', 'Operations', 'Finance'] as IbpDepartmentCode[]),
+      financialImpactIdr: Number(financialImpactIdr || 0),
+      decidedBy: actor,
+      role,
+      meetingDate: new Date().toISOString().slice(0, 10),
+      status: role === 'owner' || role === 'director' ? ('Approved' as const) : ('Proposed' as const),
+    };
+    db.ibpDecisions.unshift(dec);
+    saveDatabase(db);
+    return res.status(201).json({ ok: true, data: dec });
+  });
+
+  app.post('/api/v1/ibp/action-items', (req, res) => {
+    const db = loadDatabase();
+    const { companyId, cycleId, planId, title, department, owner, dueDate, priority, syncToProject } = req.body as {
+      companyId?: string;
+      cycleId?: string;
+      planId?: string;
+      title: string;
+      department?: IbpDepartmentCode;
+      owner?: string;
+      dueDate?: string;
+      priority?: 'Critical' | 'High' | 'Medium';
+      syncToProject?: boolean;
+    };
+
+    if (!title?.trim()) {
+      return res.status(400).json({ ok: false, error: 'Judul action item IBP wajib diisi.' });
+    }
+    const cid = companyId || db.companies[0]?.id || 'comp-01';
+    const company = db.companies.find((c) => c.id === cid) || db.companies[0];
+    if (!Array.isArray(db.ibpActionItems)) db.ibpActionItems = [];
+
+    let linkedProjectId: string | null = null;
+    if (syncToProject) {
+      const prjId = `prj-ibp-${Date.now()}`;
+      db.projects.unshift({
+        id: prjId,
+        companyId: company.id,
+        code: `PRJ-IBP-${db.projects.length + 1}`,
+        title: `[IBP Action] ${title.trim()}`,
+        initiativeId: '',
+        isQuarterlyRock: true,
+        owner: owner || 'VP Operations',
+        sponsor: 'Chief Executive Officer',
+        budgetPlanned: 150_000_000,
+        budgetActual: 0,
+        plannedProgressPct: 100,
+        actualProgressPct: 10,
+        startDate: new Date().toISOString().slice(0, 10),
+        dueDate: dueDate || '2027-01-31',
+        health: 'Healthy',
+        status: 'In Progress',
+      });
+      linkedProjectId = prjId;
+    }
+
+    const actItem = {
+      id: `ibp-act-${Date.now()}`,
+      cycleId: cycleId || `ibp-cyc-${company.id}`,
+      planId: planId || `ibp-plan-${company.id}-base`,
+      companyId: company.id,
+      code: `ACT-IBP-${company.code}-${String(db.ibpActionItems.filter((a) => a.companyId === company.id).length + 1).padStart(2, '0')}`,
+      title: title.trim(),
+      department: department || 'Operations',
+      owner: owner || 'VP Operations',
+      dueDate: dueDate || '2027-01-31',
+      priority: priority || 'High',
+      status: 'Open' as const,
+      linkedProjectId,
+    };
+    db.ibpActionItems.unshift(actItem);
+    saveDatabase(db);
+    return res.status(201).json({ ok: true, data: actItem });
+  });
+
+  app.post('/api/v1/ibp/inspect-inputs', (req, res) => {
+    const db = loadDatabase();
+    const {
+      companyId,
+      salesTargetNotes,
+      demandAssumptionsText,
+      productionCapacityText,
+      inventoryDataText,
+      procurementDataText,
+      workforceInfoText,
+      budgetLimitsText,
+      strategicObjectivesText,
+      naturalLanguageInstruction,
+      uploadedTextFiles,
+    } = req.body as {
+      companyId?: string;
+      salesTargetNotes?: string;
+      demandAssumptionsText?: string;
+      productionCapacityText?: string;
+      inventoryDataText?: string;
+      procurementDataText?: string;
+      workforceInfoText?: string;
+      budgetLimitsText?: string;
+      strategicObjectivesText?: string;
+      naturalLanguageInstruction?: string;
+      uploadedTextFiles?: { fileName: string; content: string }[];
+    };
+
+    const cid = companyId || db.companies[0]?.id || 'comp-01';
+    const parsedFiles = (uploadedTextFiles || []).map((f) =>
+      parseCsvOrTabularUpload(f.fileName, f.content || '')
+    );
+
+    const inspection = inspectIbpInputsCompleteness(db, cid, {
+      salesTargetNotes,
+      demandAssumptionsText,
+      productionCapacityText,
+      inventoryDataText,
+      procurementDataText,
+      workforceInfoText,
+      budgetLimitsText,
+      strategicObjectivesText,
+      naturalLanguageInstruction,
+      parsedFiles,
+    });
+
+    res.json({
+      ok: true,
+      data: {
+        ...inspection,
+        parsedFiles,
+      },
+    });
+  });
+
+  app.post('/api/v1/ibp/ai-generate', async (req, res) => {
+    const db = loadDatabase();
+    const role = parseRoleHeader(req.headers['x-ebos-role']);
+    const actor = String(req.headers['x-ebos-actor'] || 'Executive Workspace');
+    const {
+      companyId,
+      salesTargetNotes,
+      demandAssumptionsText,
+      productionCapacityText,
+      inventoryDataText,
+      procurementDataText,
+      workforceInfoText,
+      budgetLimitsText,
+      strategicObjectivesText,
+      naturalLanguageInstruction,
+      uploadedTextFiles,
+      pdfAttachment,
+    } = req.body as {
+      companyId?: string;
+      salesTargetNotes?: string;
+      demandAssumptionsText?: string;
+      productionCapacityText?: string;
+      inventoryDataText?: string;
+      procurementDataText?: string;
+      workforceInfoText?: string;
+      budgetLimitsText?: string;
+      strategicObjectivesText?: string;
+      naturalLanguageInstruction?: string;
+      uploadedTextFiles?: { fileName: string; content: string }[];
+      pdfAttachment?: { fileName: string; mimeType: string; base64Data: string } | null;
+    };
+
+    const cid = companyId || db.companies[0]?.id || 'comp-01';
+    const company = db.companies.find((c) => c.id === cid) || db.companies[0];
+
+    const scan = scanPromptForInjection(
+      `${naturalLanguageInstruction || ''} ${salesTargetNotes || ''} ${demandAssumptionsText || ''}`
+    );
+    if (!scan.safe) {
+      return res.status(400).json({
+        ok: false,
+        error: `Guardrail Keamanan memblokir input: ${scan.reason}`,
+      });
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+      return res.status(503).json({
+        ok: false,
+        error: 'GEMINI_API_KEY belum dikonfigurasi pada panel Settings > Secrets untuk AI IBP Generation.',
+      });
+    }
+
+    const parsedFiles = (uploadedTextFiles || []).map((f) =>
+      parseCsvOrTabularUpload(f.fileName, f.content || '')
+    );
+    const inspection = inspectIbpInputsCompleteness(db, company.id, {
+      salesTargetNotes,
+      demandAssumptionsText,
+      productionCapacityText,
+      inventoryDataText,
+      procurementDataText,
+      workforceInfoText,
+      budgetLimitsText,
+      strategicObjectivesText,
+      naturalLanguageInstruction,
+      parsedFiles,
+    });
+
+    const bundle = buildIbpWorkspaceBundle(db, company.id, role);
+    const baseTotals = bundle.activePlan.financialSummary.totals;
+    const productsSummary = db.products
+      .filter((p) => p.companyId === company.id)
+      .map((p) => `${p.sku} (${p.name}): Harga Rp ${p.sellingPrice}, Biaya Var Rp ${p.variableCost}, Vol/bln ${p.monthlyUnits}`)
+      .join('\n');
+
+    const promptBody = `PERUSAHAAN: ${company.name} (${company.code}) | Industri: ${company.industry} | Model Bisnis: ${company.businessModelType}
+BASELINE IBP SAAT INI (TAHUNAN): Revenue Rp ${Math.round(baseTotals.revenueIdr)}, COGS Rp ${Math.round(baseTotals.cogsIdr)}, EBITDA Rp ${Math.round(baseTotals.ebitdaIdr)}, Free Cash Flow Rp ${Math.round(baseTotals.freeCashFlowIdr)}
+PORTFOLIO PRODUK EBOS:
+${productsSummary}
+
+INPUT PENGGUNA:
+- Sales Targets: ${salesTargetNotes || '[TIDAK DIISI]'}
+- Demand Assumptions: ${demandAssumptionsText || '[TIDAK DIISI]'}
+- Production Capacity & Constraints: ${productionCapacityText || '[TIDAK DIISI]'}
+- Inventory Data: ${inventoryDataText || '[TIDAK DIISI]'}
+- Procurement Data: ${procurementDataText || '[TIDAK DIISI]'}
+- Workforce Info: ${workforceInfoText || '[TIDAK DIISI]'}
+- Budget & CapEx Limits: ${budgetLimitsText || '[TIDAK DIISI]'}
+- Strategic Objectives: ${strategicObjectivesText || '[TIDAK DIISI]'}
+- Natural Language Instructions: ${naturalLanguageInstruction || '[TIDAK DIISI]'}
+- File Terupload (CSV/Tabular): ${parsedFiles.length > 0 ? JSON.stringify(parsedFiles).slice(0, 3500) : 'Tidak ada'}
+
+HASIL PRE-AUDIT KELENGKAPAN SISTEM:
+- Completeness Score: ${inspection.completenessScorePct}%
+- Unresolved Inputs: ${inspection.unresolvedInputs.join(' | ') || 'Tidak ada'}
+- Detected Conflicts: ${inspection.inconsistentInputs.join(' | ') || 'Tidak ada'}
+
+INSTRUKSI:
+Hasilkan JSON terstruktur untuk Draft IBP Awal. DILARANG mengarang data historis aktual perusahaan; tandai item yang hilang sebagai explicitAssumptions atau unresolvedInputs.`;
+
+    try {
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      });
+
+      const contentsPayload = pdfAttachment?.base64Data
+        ? {
+            parts: [
+              {
+                inlineData: {
+                  mimeType: pdfAttachment.mimeType || 'application/pdf',
+                  data: pdfAttachment.base64Data,
+                },
+              },
+              { text: promptBody },
+            ],
+          }
+        : promptBody;
+
+      const aiRes = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: contentsPayload,
+        config: {
+          systemInstruction:
+            'Anda adalah Principal IBP Architect & FP&A Consultant pada platform EOS. Jawab dalam Bahasa Indonesia profesional dengan JSON valid sesuai schema. Jangan pernah memalsukan fakta aktual yang tidak diberikan.',
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              executiveSummary: { type: Type.STRING },
+              explicitAssumptions: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    key: { type: Type.STRING },
+                    label: { type: Type.STRING },
+                    value: { type: Type.NUMBER },
+                    unit: { type: Type.STRING },
+                    reason: { type: Type.STRING },
+                  },
+                },
+              },
+              unresolvedInputs: { type: Type.ARRAY, items: { type: Type.STRING } },
+              clarificationQuestions: { type: Type.ARRAY, items: { type: Type.STRING } },
+              inconsistenciesDetected: { type: Type.ARRAY, items: { type: Type.STRING } },
+              suggestedSalesAdjustPct: { type: Type.NUMBER },
+              suggestedDemandGrowthPct: { type: Type.NUMBER },
+              suggestedProcurementBoostPct: { type: Type.NUMBER },
+              suggestedCapexIdr: { type: Type.NUMBER },
+              proposedScenarios: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    scenarioType: { type: Type.STRING },
+                    name: { type: Type.STRING },
+                    assumptionsSummary: { type: Type.STRING },
+                    operationalImplications: { type: Type.STRING },
+                    financialConsequences: { type: Type.STRING },
+                    salesVolumeDeltaPct: { type: Type.NUMBER },
+                    sellingPriceDeltaPct: { type: Type.NUMBER },
+                    materialCostDeltaPct: { type: Type.NUMBER },
+                    capacityBoostPct: { type: Type.NUMBER },
+                  },
+                },
+              },
+            },
+          },
+        },
+      });
+
+      const parsedJson = JSON.parse((aiRes.text || '{}').trim());
+      const scenarioDefs = Array.isArray(parsedJson.proposedScenarios) && parsedJson.proposedScenarios.length > 0
+        ? parsedJson.proposedScenarios
+        : [
+            { scenarioType: 'Base Case', name: 'AI Base Consensus', assumptionsSummary: 'Pertumbuhan baseline sesuai target input', operationalImplications: 'Utilisasi mesin terjaga', financialConsequences: 'EBITDA stabil', salesVolumeDeltaPct: Number(parsedJson.suggestedSalesAdjustPct || 5), sellingPriceDeltaPct: 0, materialCostDeltaPct: 2, capacityBoostPct: 5 },
+            { scenarioType: 'Upside Case', name: 'AI Upside Expansion', assumptionsSummary: 'Akselerasi permintaan & kapasitas', operationalImplications: 'Butuh shift ekstra / CapEx', financialConsequences: 'Lonjakan EBITDA signifikan', salesVolumeDeltaPct: 14, sellingPriceDeltaPct: 3, materialCostDeltaPct: 3, capacityBoostPct: 16 },
+            { scenarioType: 'Downside Case', name: 'AI Downside Buffer', assumptionsSummary: 'Pelemahan permintaan moderat', operationalImplications: 'Penyesuaian PO bahan baku', financialConsequences: 'Fokus proteksi cash flow', salesVolumeDeltaPct: -10, sellingPriceDeltaPct: -1, materialCostDeltaPct: 5, capacityBoostPct: 0 },
+            { scenarioType: 'Stress Case', name: 'AI Stress Resilience', assumptionsSummary: 'Shock rantai pasok & pasar', operationalImplications: 'Pembatasan produksi ke SKU margin tinggi', financialConsequences: 'Penahanan seluruh CapEx diskresioner', salesVolumeDeltaPct: -20, sellingPriceDeltaPct: -3, materialCostDeltaPct: 12, capacityBoostPct: -5 },
+          ];
+
+      // Ground projected numbers deterministically via EOS IBP Engine
+      const computedScenarios = scenarioDefs.slice(0, 4).map((sc: any, sIdx: number) => {
+        const sType: IbpScenarioType =
+          (['Base Case', 'Upside Case', 'Downside Case', 'Stress Case'] as IbpScenarioType[]).includes(sc.scenarioType)
+            ? sc.scenarioType
+            : (['Base Case', 'Upside Case', 'Downside Case', 'Stress Case'][sIdx] as IbpScenarioType);
+        const simPlan = buildScenarioVariantFromBase(db, bundle.activePlan, {
+          id: `preview-${sIdx}`,
+          code: `PRV-${sIdx}`,
+          name: sc.name || sType,
+          scenarioType: sType,
+          versionNumber: 1,
+          versionLabel: sType,
+          owner: actor,
+          notes: sc.assumptionsSummary || '',
+          salesVolumeDeltaPct: Number(sc.salesVolumeDeltaPct || 0),
+          sellingPriceDeltaPct: Number(sc.sellingPriceDeltaPct || 0),
+          materialCostDeltaPct: Number(sc.materialCostDeltaPct || 0),
+          capacityBoostPct: Number(sc.capacityBoostPct || 0),
+        });
+        return {
+          scenarioType: sType,
+          name: String(sc.name || sType),
+          assumptionsSummary: String(sc.assumptionsSummary || ''),
+          operationalImplications: String(sc.operationalImplications || ''),
+          financialConsequences: String(sc.financialConsequences || ''),
+          salesVolumeDeltaPct: Number(sc.salesVolumeDeltaPct || 0),
+          sellingPriceDeltaPct: Number(sc.sellingPriceDeltaPct || 0),
+          materialCostDeltaPct: Number(sc.materialCostDeltaPct || 0),
+          capacityBoostPct: Number(sc.capacityBoostPct || 0),
+          projectedRevenueIdr: simPlan.financialSummary.totals.revenueIdr,
+          projectedEbitdaIdr: simPlan.financialSummary.totals.ebitdaIdr,
+          projectedCashFlowIdr: simPlan.financialSummary.totals.freeCashFlowIdr,
+        };
+      });
+
+      const draftOutput: IBPAiDraftOutput = {
+        completenessScorePct: inspection.completenessScorePct,
+        verifiedInputs: inspection.verifiedInputs,
+        explicitAssumptions: Array.isArray(parsedJson.explicitAssumptions) ? parsedJson.explicitAssumptions : [],
+        unresolvedInputs: Array.from(new Set([...inspection.unresolvedInputs, ...(parsedJson.unresolvedInputs || [])])),
+        clarificationQuestions: Array.from(new Set([...inspection.clarificationQuestions, ...(parsedJson.clarificationQuestions || [])])),
+        inconsistenciesDetected: Array.from(new Set([...inspection.inconsistentInputs, ...(parsedJson.inconsistenciesDetected || [])])),
+        executiveSummary: String(parsedJson.executiveSummary || 'Draft IBP berhasil disusun berdasarkan data aktual EBOS dan instruksi manajemen.'),
+        suggestedSalesAdjustPct: Number(parsedJson.suggestedSalesAdjustPct || 5),
+        suggestedDemandGrowthPct: Number(parsedJson.suggestedDemandGrowthPct || 6),
+        suggestedProcurementBoostPct: Number(parsedJson.suggestedProcurementBoostPct || 8),
+        suggestedCapexIdr: Number(parsedJson.suggestedCapexIdr || bundle.activePlan.capexPlannedIdr),
+        proposedScenarios: computedScenarios,
+        generatedAt: new Date().toISOString(),
+      };
+
+      appendAuditLog(db, {
+        organizationId: company.organizationId,
+        companyId: company.id,
+        actor,
+        role,
+        action: 'AI_QUERY',
+        resource: 'ibp_ai_generator',
+        resourceId: company.code,
+        beforeSummary: `Completeness ${inspection.completenessScorePct}%`,
+        afterSummary: `Generated IBP Draft + 4 Scenarios`,
+        result: 'SUCCESS',
+      });
+      saveDatabase(db);
+      return res.json({ ok: true, data: draftOutput });
+    } catch (err) {
+      console.error('IBP AI Generation error:', err);
+      const errMsg = err instanceof Error ? err.message : 'Gagal menghubungi layanan Gemini AI.';
+      return res.status(502).json({ ok: false, error: `Kesalahan AI Service: ${errMsg}` });
+    }
+  });
+
+  // ============================================================================
+  // EOS DRIVER-BASED PLANNING ENGINE ROUTES
+  // ============================================================================
+  app.get('/api/v1/driver-planning', (req, res) => {
+    const db = loadDatabase();
+    const companyId = String(req.query.companyId || db.companies[0]?.id || 'comp-01');
+    const scenarioId = req.query.scenarioId ? String(req.query.scenarioId) : undefined;
+    const role = parseRoleHeader(req.headers['x-ebos-role']);
+    const bundle = buildDriverWorkspaceBundle(db, companyId, role, scenarioId);
+    res.json({ ok: true, data: bundle });
+  });
+
+  app.post('/api/v1/driver-planning/drivers', (req, res) => {
+    const db = loadDatabase();
+    const role = parseRoleHeader(req.headers['x-ebos-role']);
+    const actor = String(req.headers['x-ebos-actor'] || 'FP&A Lead');
+
+    if (role === 'analyst') {
+      return res.status(403).json({
+        ok: false,
+        error: 'Role Analyst tidak memiliki izin membuat atau mengubah definisi master Business Driver.',
+      });
+    }
+
+    const {
+      companyId,
+      code,
+      name,
+      description,
+      category,
+      driverKind,
+      financialTarget,
+      unit,
+      frequency,
+      dataSourceId,
+      owner,
+      initialAssumedValue,
+      tags,
+    } = req.body as {
+      companyId?: string;
+      code: string;
+      name: string;
+      description?: string;
+      category?: DriverCategoryId;
+      driverKind?: 'Input' | 'Calculated' | 'Financial Output';
+      financialTarget?: DriverFinancialLineTarget;
+      unit?: DriverUnitType;
+      frequency?: 'Monthly' | 'Quarterly' | 'Annual';
+      dataSourceId?: string;
+      owner?: string;
+      initialAssumedValue?: number;
+      tags?: string[];
+    };
+
+    const cid = companyId || db.companies[0]?.id || 'comp-01';
+    const company = db.companies.find((c) => c.id === cid) || db.companies[0];
+    const normalizedCode = String(code || '')
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9_]/g, '_');
+
+    if (!normalizedCode || !name?.trim()) {
+      return res.status(400).json({ ok: false, error: 'Kode driver (alfanumerik) dan nama driver wajib diisi.' });
+    }
+    if (!unit) {
+      return res.status(400).json({ ok: false, error: 'Business Rule: setiap driver wajib memiliki unit of measurement.' });
+    }
+    if (!Array.isArray(db.businessDrivers)) db.businessDrivers = [];
+    if (db.businessDrivers.some((d) => d.companyId === company.id && d.code === normalizedCode)) {
+      return res.status(409).json({ ok: false, error: `Driver dengan kode ${normalizedCode} sudah ada pada perusahaan ini.` });
+    }
+
+    const dsList = (db.driverDataSources || []).filter((d) => d.companyId === company.id);
+    const chosenDs = dsList.find((d) => d.id === dataSourceId) || dsList[0];
+    const now = new Date().toISOString();
+    const kind = driverKind || 'Input';
+
+    const driver: BusinessDriver = {
+      id: `drv-${company.id}-${normalizedCode.toLowerCase()}-${Date.now().toString(36)}`,
+      companyId: company.id,
+      code: normalizedCode,
+      name: name.trim(),
+      description: description?.trim() || `Penggerak bisnis ${name.trim()} pada ${company.name}.`,
+      category: category || 'Operating Cost Drivers',
+      driverKind: kind,
+      financialTarget: financialTarget || 'Operational',
+      unit,
+      frequency: frequency || 'Quarterly',
+      dataSourceId: chosenDs?.id || `ds-${company.id}-manual`,
+      dataSourceName: chosenDs?.name || 'Manual FP&A Input',
+      owner: owner?.trim() || actor,
+      isIndustrySpecific: true,
+      formulaId: null,
+      tags: Array.isArray(tags) && tags.length > 0 ? tags : [category || 'Driver', kind],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    db.businessDrivers.push(driver);
+
+    // Seed baseline historical values & scenario assumptions for input drivers
+    if (kind === 'Input') {
+      const valNum = Number.isFinite(Number(initialAssumedValue)) ? Number(initialAssumedValue) : 0;
+      if (!Array.isArray(db.driverValues)) db.driverValues = [];
+      if (!Array.isArray(db.driverAssumptions)) db.driverAssumptions = [];
+      const companyScens = (db.driverScenarios || []).filter((s) => s.companyId === company.id);
+      const baseScen = companyScens.find((s) => s.scenarioType === 'Base Case') || companyScens[0];
+
+      ALL_PERIODS.forEach((period) => {
+        if (HISTORICAL_PERIOD_SET.has(period)) {
+          db.driverValues!.push({
+            id: `dval-${company.id}-${normalizedCode}-${period}`.toLowerCase(),
+            companyId: company.id,
+            driverId: driver.id,
+            driverCode: normalizedCode,
+            scenarioId: baseScen?.id || `drv-scen-${company.id}-base`,
+            period,
+            valueType: 'Actual',
+            value: valNum,
+            unit,
+            sourceDoc: chosenDs?.name || 'Manual Input',
+          });
+        } else {
+          companyScens.forEach((sc) => {
+            db.driverAssumptions!.push({
+              id: `dasm-${company.id}-${sc.id.slice(-4)}-${normalizedCode}-${period}`.toLowerCase(),
+              companyId: company.id,
+              driverId: driver.id,
+              driverCode: normalizedCode,
+              scenarioId: sc.id,
+              versionId: sc.activeVersionId,
+              period,
+              classification: 'Planning Assumption',
+              baselineValue: valNum,
+              assumedValue: valNum,
+              overrideDelta: 0,
+              unit,
+              owner: driver.owner,
+              source: chosenDs?.name || 'Manual FP&A Input',
+              effectivePeriod: period,
+              updatedAt: now,
+            });
+          });
+        }
+      });
+    }
+
+    appendAuditLog(db, {
+      organizationId: company.organizationId,
+      companyId: company.id,
+      actor,
+      role,
+      action: 'CREATE',
+      resource: 'business_drivers',
+      resourceId: driver.code,
+      beforeSummary: 'New Driver',
+      afterSummary: `${driver.code} (${driver.unit})`,
+      result: 'SUCCESS',
+    });
+    saveDatabase(db);
+    return res.status(201).json({ ok: true, data: driver });
+  });
+
+  app.post('/api/v1/driver-planning/formulas/validate', (req, res) => {
+    const db = loadDatabase();
+    const { companyId, targetDriverCode, expression, resultUnit, sampleValues } = req.body as {
+      companyId?: string;
+      targetDriverCode: string;
+      expression: string;
+      resultUnit?: DriverUnitType;
+      sampleValues?: Record<string, number>;
+    };
+
+    const cid = companyId || db.companies[0]?.id || 'comp-01';
+    const drivers = (db.businessDrivers || []).filter((d) => d.companyId === cid);
+    const formulas = (db.driverFormulas || []).filter(
+      (f) => f.companyId === cid && f.targetDriverCode !== targetDriverCode
+    );
+    const targetDrv = drivers.find((d) => d.code === targetDriverCode);
+
+    const validation = validateDriverFormulaSpec({
+      targetDriverCode: targetDriverCode || 'DRV_TEST',
+      expression: String(expression || ''),
+      resultUnit: resultUnit || targetDrv?.unit || 'IDR',
+      drivers,
+      existingFormulas: formulas,
+      sampleValues,
+    });
+
+    res.json({ ok: true, data: validation });
+  });
+
+  app.post('/api/v1/driver-planning/formulas', (req, res) => {
+    const db = loadDatabase();
+    const role = parseRoleHeader(req.headers['x-ebos-role']);
+    const actor = String(req.headers['x-ebos-actor'] || 'FP&A Lead');
+
+    if (role === 'analyst') {
+      return res.status(403).json({
+        ok: false,
+        error: 'Role Analyst tidak diizinkan memublikasikan formula driver.',
+      });
+    }
+
+    const { companyId, targetDriverCode, expression, description, resultUnit, aiGenerated } = req.body as {
+      companyId?: string;
+      targetDriverCode: string;
+      expression: string;
+      description?: string;
+      resultUnit?: DriverUnitType;
+      aiGenerated?: boolean;
+    };
+
+    const cid = companyId || db.companies[0]?.id || 'comp-01';
+    const company = db.companies.find((c) => c.id === cid) || db.companies[0];
+    const drivers = (db.businessDrivers || []).filter((d) => d.companyId === company.id);
+    const targetDrv = drivers.find((d) => d.code === targetDriverCode);
+
+    if (!targetDrv) {
+      return res.status(404).json({ ok: false, error: `Driver target ${targetDriverCode} tidak ditemukan.` });
+    }
+
+    const otherFormulas = (db.driverFormulas || []).filter(
+      (f) => f.companyId === company.id && f.targetDriverCode !== targetDriverCode
+    );
+
+    const check = validateDriverFormulaSpec({
+      targetDriverCode,
+      expression: String(expression || ''),
+      resultUnit: resultUnit || targetDrv.unit,
+      drivers,
+      existingFormulas: otherFormulas,
+    });
+
+    if (!check.valid) {
+      return res.status(400).json({
+        ok: false,
+        error: check.errorMessage || 'Formula gagal melewati validasi sintaks/sirkularitas/unit.',
+        data: check,
+      });
+    }
+
+    if (!Array.isArray(db.driverFormulas)) db.driverFormulas = [];
+    if (!Array.isArray(db.driverDependencies)) db.driverDependencies = [];
+
+    const existingIdx = db.driverFormulas.findIndex(
+      (f) => f.companyId === company.id && f.targetDriverCode === targetDriverCode
+    );
+    const now = new Date().toISOString();
+
+    // Section 4 AI Formula Governance: AI-generated formulas NEVER become active automatically; require explicit human approval
+    const isExecRole = role === 'owner' || role === 'director' || role === 'finance_lead';
+    const approvalStatus: DriverFormula['approvalStatus'] = aiGenerated
+      ? 'Pending Approval'
+      : isExecRole
+      ? 'Approved'
+      : 'Pending Approval';
+
+    let savedFormula: DriverFormula;
+    if (existingIdx >= 0) {
+      const prev = db.driverFormulas[existingIdx];
+      const nextVer = `v${(Number(prev.version.replace(/[^0-9.]/g, '') || '1.0') + 0.1).toFixed(1)}`;
+      savedFormula = {
+        ...prev,
+        expression: expression.trim(),
+        description: description?.trim() || prev.description,
+        dependentDriverCodes: check.variables,
+        resultUnit: resultUnit || targetDrv.unit,
+        version: nextVer,
+        approvalStatus,
+        aiGenerated: Boolean(aiGenerated),
+        approvedBy: approvalStatus === 'Approved' ? actor : null,
+        approvedAt: approvalStatus === 'Approved' ? now : null,
+        updatedAt: now,
+      };
+      db.driverFormulas[existingIdx] = savedFormula;
+    } else {
+      savedFormula = {
+        id: `dfml-${company.id}-${targetDriverCode.toLowerCase()}-${Date.now().toString(36)}`,
+        companyId: company.id,
+        targetDriverId: targetDrv.id,
+        targetDriverCode,
+        expression: expression.trim(),
+        description: description?.trim() || `Formula ${targetDrv.name}`,
+        dependentDriverCodes: check.variables,
+        resultUnit: resultUnit || targetDrv.unit,
+        roundingDecimals: targetDrv.unit === '%' ? 2 : 0,
+        version: 'v1.0',
+        approvalStatus,
+        aiGenerated: Boolean(aiGenerated),
+        approvedBy: approvalStatus === 'Approved' ? actor : null,
+        approvedAt: approvalStatus === 'Approved' ? now : null,
+        createdBy: actor,
+        updatedAt: now,
+      };
+      db.driverFormulas.push(savedFormula);
+    }
+
+    targetDrv.formulaId = savedFormula.id;
+    targetDrv.updatedAt = now;
+
+    // Rebuild dependencies for target driver
+    db.driverDependencies = db.driverDependencies.filter(
+      (dep) => !(dep.companyId === company.id && dep.targetDriverCode === targetDriverCode)
+    );
+    const weight = check.variables.length > 0 ? Math.round(100 / check.variables.length) : 100;
+    check.variables.forEach((srcCode) => {
+      db.driverDependencies!.push({
+        id: `ddep-${company.id}-${srcCode}-${targetDriverCode}`.toLowerCase(),
+        companyId: company.id,
+        sourceDriverCode: srcCode,
+        targetDriverCode,
+        relationshipType: targetDrv.driverKind === 'Financial Output' ? 'Drives' : 'Feeds',
+        impactWeightPct: weight,
+        formulaId: savedFormula.id,
+      } satisfies DriverDependency);
+    });
+
+    appendAuditLog(db, {
+      organizationId: company.organizationId,
+      companyId: company.id,
+      actor,
+      role,
+      action: existingIdx >= 0 ? 'UPDATE' : 'CREATE',
+      resource: 'driver_formulas',
+      resourceId: savedFormula.targetDriverCode,
+      beforeSummary: savedFormula.version,
+      afterSummary: `${savedFormula.expression} [${savedFormula.approvalStatus}]`,
+      result: 'SUCCESS',
+    });
+    saveDatabase(db);
+    return res.status(existingIdx >= 0 ? 200 : 201).json({ ok: true, data: savedFormula });
+  });
+
+  app.post('/api/v1/driver-planning/formulas/:id/approve', (req, res) => {
+    const db = loadDatabase();
+    const role = parseRoleHeader(req.headers['x-ebos-role']);
+    const actor = String(req.headers['x-ebos-actor'] || 'Executive Approver');
+    const { decision, comment } = req.body as { decision?: 'Approved' | 'Rejected'; comment?: string };
+
+    const idx = (db.driverFormulas || []).findIndex((f) => f.id === req.params.id);
+    if (idx === -1) return res.status(404).json({ ok: false, error: 'Formula driver tidak ditemukan.' });
+
+    const formula = db.driverFormulas![idx];
+    const company = db.companies.find((c) => c.id === formula.companyId) || db.companies[0];
+
+    if (role !== 'owner' && role !== 'director' && role !== 'finance_lead') {
+      appendAuditLog(db, {
+        organizationId: company.organizationId,
+        companyId: company.id,
+        actor,
+        role,
+        action: 'APPROVE',
+        resource: 'driver_formulas',
+        resourceId: formula.id,
+        beforeSummary: formula.approvalStatus,
+        afterSummary: 'Denied unauthorized formula approval',
+        result: 'DENIED',
+      });
+      saveDatabase(db);
+      return res.status(403).json({
+        ok: false,
+        error: 'Hanya Owner, Director, atau Finance Lead yang berwenang menyetujui aktivasi formula driver.',
+      });
+    }
+
+    const now = new Date().toISOString();
+    const isApproved = decision !== 'Rejected';
+    formula.approvalStatus = isApproved ? 'Approved' : 'Rejected';
+    formula.approvedBy = actor;
+    formula.approvedAt = now;
+    formula.updatedAt = now;
+
+    if (!Array.isArray(db.driverApprovals)) db.driverApprovals = [];
+    db.driverApprovals.unshift({
+      id: `dapr-${Date.now()}`,
+      companyId: company.id,
+      targetType: 'Formula',
+      targetId: formula.id,
+      targetLabel: `${formula.targetDriverCode} (${formula.version})`,
+      action: isApproved ? 'Approved' : 'Rejected',
+      actor,
+      role,
+      comment: String(comment || (isApproved ? 'Formula tervalidasi & diaktifkan.' : 'Formula ditolak untuk revisi.')),
+      timestamp: now,
+    });
+
+    appendAuditLog(db, {
+      organizationId: company.organizationId,
+      companyId: company.id,
+      actor,
+      role,
+      action: isApproved ? 'APPROVE' : 'REJECT',
+      resource: 'driver_formulas',
+      resourceId: formula.targetDriverCode,
+      beforeSummary: formula.version,
+      afterSummary: formula.approvalStatus,
+      result: 'SUCCESS',
+    });
+    saveDatabase(db);
+    return res.json({ ok: true, data: formula });
+  });
+
+  app.patch('/api/v1/driver-planning/assumptions', (req, res) => {
+    const db = loadDatabase();
+    const role = parseRoleHeader(req.headers['x-ebos-role']);
+    const actor = String(req.headers['x-ebos-actor'] || 'FP&A Lead');
+
+    if (role === 'analyst') {
+      return res.status(403).json({
+        ok: false,
+        error: 'Role Analyst tidak diizinkan mengubah asumsi rencana driver.',
+      });
+    }
+
+    const { companyId, scenarioId, assumptionId, assumedValue, classification, justification } = req.body as {
+      companyId?: string;
+      scenarioId: string;
+      assumptionId: string;
+      assumedValue: number;
+      classification?: DriverAssumption['classification'];
+      justification?: string;
+    };
+
+    const scenario = (db.driverScenarios || []).find((s) => s.id === scenarioId);
+    if (!scenario) return res.status(404).json({ ok: false, error: 'Skenario driver tidak ditemukan.' });
+
+    if (scenario.locked || scenario.status === 'Locked') {
+      return res.status(403).json({
+        ok: false,
+        error: `Skenario "${scenario.name}" berstatus Locked. Kloning ke versi baru untuk melakukan perubahan.`,
+      });
+    }
+
+    const asmIdx = (db.driverAssumptions || []).findIndex(
+      (a) => a.id === assumptionId && a.scenarioId === scenarioId
+    );
+    if (asmIdx === -1) return res.status(404).json({ ok: false, error: 'Asumsi periode tidak ditemukan.' });
+
+    const asm = db.driverAssumptions![asmIdx];
+    const company = db.companies.find((c) => c.id === (companyId || asm.companyId)) || db.companies[0];
+    const numericVal = Number(assumedValue);
+    if (!Number.isFinite(numericVal) || numericVal < 0) {
+      return res.status(400).json({ ok: false, error: 'Nilai asumsi harus berupa angka non-negatif yang valid.' });
+    }
+
+    const delta = numericVal - asm.baselineValue;
+    if ((classification === 'Management Adjustment' || Math.abs(delta) > 0) && !justification?.trim()) {
+      return res.status(400).json({
+        ok: false,
+        error: 'Business Rule: Perubahan atau override asumsi wajib menyertakan justifikasi.',
+      });
+    }
+
+    const now = new Date().toISOString();
+    const prevVal = asm.assumedValue;
+    asm.assumedValue = numericVal;
+    asm.overrideDelta = delta;
+    asm.classification = classification || 'Management Adjustment';
+    asm.overrideJustification = justification?.trim() || asm.overrideJustification;
+    asm.owner = actor;
+    asm.updatedAt = now;
+
+    if (!Array.isArray(db.driverApprovals)) db.driverApprovals = [];
+    db.driverApprovals.unshift({
+      id: `dapr-${Date.now()}`,
+      companyId: company.id,
+      targetType: 'Override',
+      targetId: asm.id,
+      targetLabel: `${asm.driverCode} (${asm.period})`,
+      action: 'Submitted',
+      actor,
+      role,
+      comment: `${prevVal} -> ${numericVal} (${asm.unit}): ${justification?.trim()}`,
+      timestamp: now,
+    });
+
+    const recalc = recalculateDriverScenario(db, company.id, scenarioId);
+
+    appendAuditLog(db, {
+      organizationId: company.organizationId,
+      companyId: company.id,
+      actor,
+      role,
+      action: 'UPDATE',
+      resource: 'driver_assumptions',
+      resourceId: `${asm.driverCode}:${asm.period}`,
+      beforeSummary: String(prevVal),
+      afterSummary: `${numericVal} (${justification?.trim()})`,
+      result: 'SUCCESS',
+    });
+    saveDatabase(db);
+    return res.json({ ok: true, data: { assumption: asm, calculationResults: recalc.results } });
+  });
+
+  app.post('/api/v1/driver-planning/scenarios', (req, res) => {
+    const db = loadDatabase();
+    const role = parseRoleHeader(req.headers['x-ebos-role']);
+    const actor = String(req.headers['x-ebos-actor'] || 'FP&A Lead');
+
+    if (role === 'analyst') {
+      return res.status(403).json({ ok: false, error: 'Role Analyst tidak diizinkan membuat atau mengunci versi skenario.' });
+    }
+
+    const { action, companyId, sourceScenarioId, scenarioId, name, scenarioType, description, volumeBumpPct, priceBumpPct } =
+      req.body as {
+        action?: 'clone' | 'lock' | 'snapshot_version';
+        companyId?: string;
+        sourceScenarioId?: string;
+        scenarioId?: string;
+        name?: string;
+        scenarioType?: DriverScenario['scenarioType'];
+        description?: string;
+        volumeBumpPct?: number;
+        priceBumpPct?: number;
+      };
+
+    const cid = companyId || db.companies[0]?.id || 'comp-01';
+    const company = db.companies.find((c) => c.id === cid) || db.companies[0];
+    const now = new Date().toISOString();
+
+    if (action === 'lock' && scenarioId) {
+      if (role !== 'owner' && role !== 'director' && role !== 'finance_lead') {
+        return res.status(403).json({
+          ok: false,
+          error: 'Hanya Owner, Director, atau Finance Lead yang berwenang mengunci versi Driver Model.',
+        });
+      }
+      const sc = (db.driverScenarios || []).find((s) => s.id === scenarioId);
+      if (!sc) return res.status(404).json({ ok: false, error: 'Skenario tidak ditemukan.' });
+      sc.locked = true;
+      sc.status = 'Locked';
+      sc.updatedAt = now;
+      const ver = (db.driverModelVersions || []).find((v) => v.id === sc.activeVersionId);
+      if (ver) ver.status = 'Locked';
+
+      if (!Array.isArray(db.driverApprovals)) db.driverApprovals = [];
+      db.driverApprovals.unshift({
+        id: `dapr-${Date.now()}`,
+        companyId: company.id,
+        targetType: 'ModelVersion',
+        targetId: sc.activeVersionId,
+        targetLabel: sc.name,
+        action: 'Locked',
+        actor,
+        role,
+        comment: 'Model driver resmi disahkan dan dikunci untuk siklus anggaran.',
+        timestamp: now,
+      });
+
+      appendAuditLog(db, {
+        organizationId: company.organizationId,
+        companyId: company.id,
+        actor,
+        role,
+        action: 'APPROVE',
+        resource: 'driver_scenarios',
+        resourceId: sc.id,
+        beforeSummary: 'Active',
+        afterSummary: 'Locked',
+        result: 'SUCCESS',
+      });
+      saveDatabase(db);
+      return res.json({ ok: true, data: sc });
+    }
+
+    // Clone / Create new versioned scenario
+    const sourceSc =
+      (db.driverScenarios || []).find((s) => s.id === sourceScenarioId) ||
+      (db.driverScenarios || []).find((s) => s.companyId === company.id);
+    if (!sourceSc) return res.status(404).json({ ok: false, error: 'Skenario sumber tidak ditemukan.' });
+
+    const newScenId = `drv-scen-${company.id}-${Date.now().toString(36)}`;
+    const newVerId = `drv-ver-${company.id}-${Date.now().toString(36)}`;
+    const existingVers = (db.driverModelVersions || []).filter((v) => v.companyId === company.id).length;
+
+    const newScenario: DriverScenario = {
+      id: newScenId,
+      companyId: company.id,
+      code: `DRV-${company.code}-V${existingVers + 1}`,
+      name: name?.trim() || `${sourceSc.name} (Clone)`,
+      scenarioType: scenarioType || 'Custom Case',
+      description: description?.trim() || `Kloning dari ${sourceSc.name} dengan penyesuaian penggerak.`,
+      activeVersionId: newVerId,
+      status: 'Draft',
+      locked: false,
+      owner: actor,
+      updatedAt: now,
+    };
+
+    const volMult = 1 + Number(volumeBumpPct || 0) / 100;
+    const priceMult = 1 + Number(priceBumpPct || 0) / 100;
+    const sourceAsms = (db.driverAssumptions || []).filter((a) => a.scenarioId === sourceSc.id);
+
+    sourceAsms.forEach((a) => {
+      let mult = 1;
+      if (a.driverCode.includes('VOL') || a.driverCode.includes('SHIPMENTS') || a.driverCode.includes('ACCOUNTS')) {
+        mult = volMult;
+      } else if (a.driverCode.includes('ASP') || a.driverCode.includes('BILL_RATE')) {
+        mult = priceMult;
+      }
+      const nextVal = a.unit === '%' ? Math.round(a.assumedValue * mult * 100) / 100 : Math.round(a.assumedValue * mult);
+      db.driverAssumptions!.push({
+        ...a,
+        id: `dasm-${newScenId}-${a.driverCode}-${a.period}`.toLowerCase(),
+        scenarioId: newScenId,
+        versionId: newVerId,
+        assumedValue: nextVal,
+        overrideDelta: nextVal - a.baselineValue,
+        classification: 'Scenario Assumption',
+        updatedAt: now,
+      } satisfies DriverAssumption);
+    });
+
+    const newVersion: DriverModelVersion = {
+      id: newVerId,
+      companyId: company.id,
+      scenarioId: newScenId,
+      versionNumber: existingVers + 1,
+      versionLabel: `v${existingVers + 1}.0 ${newScenario.scenarioType}`,
+      status: 'Draft',
+      changeSummary: newScenario.description,
+      driverCount: (db.businessDrivers || []).filter((d) => d.companyId === company.id).length,
+      formulaCount: (db.driverFormulas || []).filter((f) => f.companyId === company.id).length,
+      validationStatus: 'Valid',
+      createdBy: actor,
+      createdAt: now,
+    };
+
+    if (!Array.isArray(db.driverScenarios)) db.driverScenarios = [];
+    if (!Array.isArray(db.driverModelVersions)) db.driverModelVersions = [];
+    db.driverScenarios.push(newScenario);
+    db.driverModelVersions.push(newVersion);
+
+    appendAuditLog(db, {
+      organizationId: company.organizationId,
+      companyId: company.id,
+      actor,
+      role,
+      action: 'CREATE',
+      resource: 'driver_scenarios',
+      resourceId: newScenario.id,
+      beforeSummary: sourceSc.code,
+      afterSummary: newScenario.name,
+      result: 'SUCCESS',
+    });
+    saveDatabase(db);
+    return res.status(201).json({ ok: true, data: { scenario: newScenario, version: newVersion } });
+  });
+
+  app.post('/api/v1/driver-planning/sync-to-eos', (req, res) => {
+    const db = loadDatabase();
+    const role = parseRoleHeader(req.headers['x-ebos-role']);
+    const actor = String(req.headers['x-ebos-actor'] || 'FP&A Lead');
+    const { companyId, scenarioId, targetModule } = req.body as {
+      companyId?: string;
+      scenarioId: string;
+      targetModule: 'budget_lines' | 'ibp_plan';
+    };
+
+    if (role !== 'owner' && role !== 'director' && role !== 'finance_lead') {
+      return res.status(403).json({
+        ok: false,
+        error: 'Hanya Owner, Director, atau Finance Lead yang berwenang menyinkronkan target driver ke modul keuangan/IBP.',
+      });
+    }
+
+    const cid = companyId || db.companies[0]?.id || 'comp-01';
+    const company = db.companies.find((c) => c.id === cid) || db.companies[0];
+    const calc = recalculateDriverScenario(db, company.id, scenarioId);
+    const forecastRows = calc.results.filter((r) => r.periodKind === 'Forecast');
+    const annRev = forecastRows.reduce((s, r) => s + r.revenueIdr, 0);
+    const annOpex = forecastRows.reduce((s, r) => s + r.opexIdr, 0);
+
+    if (targetModule === 'budget_lines') {
+      const revLine = db.budgetLines.find((b) => b.companyId === company.id && b.category === 'Revenue');
+      if (revLine) {
+        revLine.forecastAmount = Math.round(annRev / 4);
+      }
+      const opexLine = db.budgetLines.find((b) => b.companyId === company.id && b.category === 'OpEx');
+      if (opexLine) {
+        opexLine.forecastAmount = Math.round(annOpex / 4);
+      }
+    }
+
+    appendAuditLog(db, {
+      organizationId: company.organizationId,
+      companyId: company.id,
+      actor,
+      role,
+      action: 'UPDATE',
+      resource: `driver_sync_${targetModule}`,
+      resourceId: scenarioId,
+      beforeSummary: 'Driver Forecast',
+      afterSummary: `Synced Revenue Rp ${Math.round(annRev).toLocaleString('id-ID')} -> ${targetModule}`,
+      result: 'SUCCESS',
+    });
+    saveDatabase(db);
+    return res.json({
+      ok: true,
+      data: {
+        syncedTo: targetModule,
+        annualForecastRevenueIdr: annRev,
+        annualForecastOpexIdr: annOpex,
+      },
+    });
+  });
+
+  app.post('/api/v1/driver-planning/ai-generate', async (req, res) => {
+    const db = loadDatabase();
+    const role = parseRoleHeader(req.headers['x-ebos-role']);
+    const actor = String(req.headers['x-ebos-actor'] || 'FP&A Lead');
+    const {
+      companyId,
+      businessContextNotes,
+      revenueCostNotes,
+      operationalCapacityNotes,
+      naturalLanguageInstruction,
+      uploadedTextFiles,
+      pdfAttachment,
+    } = req.body as {
+      companyId?: string;
+      businessContextNotes?: string;
+      revenueCostNotes?: string;
+      operationalCapacityNotes?: string;
+      naturalLanguageInstruction?: string;
+      uploadedTextFiles?: { fileName: string; content: string }[];
+      pdfAttachment?: { fileName: string; mimeType: string; base64Data: string } | null;
+    };
+
+    const cid = companyId || db.companies[0]?.id || 'comp-01';
+    const company = db.companies.find((c) => c.id === cid) || db.companies[0];
+
+    const scan = scanPromptForInjection(
+      `${naturalLanguageInstruction || ''} ${businessContextNotes || ''} ${revenueCostNotes || ''}`
+    );
+    if (!scan.safe) {
+      return res.status(400).json({
+        ok: false,
+        error: `Guardrail Keamanan memblokir instruksi: ${scan.reason}`,
+      });
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+      return res.status(503).json({
+        ok: false,
+        error: 'GEMINI_API_KEY belum dikonfigurasi pada panel Settings > Secrets untuk AI Driver Generation.',
+      });
+    }
+
+    const parsedFiles = (uploadedTextFiles || []).map((f) =>
+      parseCsvOrTabularUpload(f.fileName, f.content || '')
+    );
+    const existingDrivers = (db.businessDrivers || []).filter((d) => d.companyId === company.id);
+    const productsSummary = db.products
+      .filter((p) => p.companyId === company.id)
+      .map((p) => `${p.sku} (${p.name}): Harga Rp ${p.sellingPrice}, Biaya Var Rp ${p.variableCost}, Vol/bln ${p.monthlyUnits}`)
+      .join('\n');
+
+    const promptBody = `PERUSAHAAN: ${company.name} (${company.code})
+INDUSTRI: ${company.industry} | MODEL BISNIS: ${company.businessModelType}
+PRODUK & LAYANAN EBOS:
+${productsSummary || 'Belum ada SKU terdaftar.'}
+DRIVER YANG SUDAH ADA:
+${existingDrivers.map((d) => `${d.code} [${d.unit}] (${d.category})`).join(', ')}
+
+KONTEKS PENGGUNA:
+- Profil & Arus Pendapatan: ${businessContextNotes || '[Tidak diisi]'}
+- Struktur Biaya & Tenaga Kerja: ${revenueCostNotes || '[Tidak diisi]'}
+- Kapasitas & Operasional: ${operationalCapacityNotes || '[Tidak diisi]'}
+- Instruksi Natural Language: ${naturalLanguageInstruction || '[Rancang driver FP&A dan operasional spesifik industri perusahaan ini]'}
+- Lampiran CSV/Excel: ${parsedFiles.length > 0 ? JSON.stringify(parsedFiles).slice(0, 3000) : 'Tidak ada'}
+
+INSTRUKSI WAJIB:
+1. Rekomendasikan driver SPESIFIK INDUSTRI (jangan gunakan driver manufaktur untuk perusahaan jasa/SaaS, dan sebaliknya).
+2. Setiap formula yang diusulkan HANYA boleh memakai operator +, -, *, /, >, <, ==, IF(...), MIN(...), MAX(...), SUM(...), AVG(...), ROUND(...), PREV(...) dengan nama variabel huruf besar/angka/underscore (contoh: DRV_NEW_1 * DRV_NEW_2).
+3. Identifikasi asumsi yang masih kosong sebagai missingAssumptions dan ajukan clarificationQuestions. Jangan pernah mengarang data aktual yang tidak diberikan.`;
+
+    try {
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      });
+
+      const contentsPayload = pdfAttachment?.base64Data
+        ? {
+            parts: [
+              {
+                inlineData: {
+                  mimeType: pdfAttachment.mimeType || 'application/pdf',
+                  data: pdfAttachment.base64Data,
+                },
+              },
+              { text: promptBody },
+            ],
+          }
+        : promptBody;
+
+      const aiRes = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: contentsPayload,
+        config: {
+          systemInstruction:
+            'Anda adalah Senior FP&A & Driver-Based Planning Architect pada platform EOS. Kembalikan JSON valid sesuai schema dalam Bahasa Indonesia profesional.',
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              businessModelDiagnosis: { type: Type.STRING },
+              revenueStreams: { type: Type.ARRAY, items: { type: Type.STRING } },
+              costStructures: { type: Type.ARRAY, items: { type: Type.STRING } },
+              missingAssumptions: { type: Type.ARRAY, items: { type: Type.STRING } },
+              clarificationQuestions: { type: Type.ARRAY, items: { type: Type.STRING } },
+              suggestedDrivers: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    code: { type: Type.STRING },
+                    name: { type: Type.STRING },
+                    description: { type: Type.STRING },
+                    category: { type: Type.STRING },
+                    driverKind: { type: Type.STRING },
+                    financialTarget: { type: Type.STRING },
+                    unit: { type: Type.STRING },
+                    initialAssumedValue: { type: Type.NUMBER },
+                    rationale: { type: Type.STRING },
+                  },
+                },
+              },
+              suggestedFormulas: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    targetDriverCode: { type: Type.STRING },
+                    expression: { type: Type.STRING },
+                    resultUnit: { type: Type.STRING },
+                    description: { type: Type.STRING },
+                  },
+                },
+              },
+            },
+          },
+        },
+      });
+
+      const parsedJson = JSON.parse((aiRes.text || '{}').trim());
+      const validUnits: DriverUnitType[] = [
+        'IDR',
+        'Units',
+        'IDR/Unit',
+        '%',
+        'Headcount',
+        'Hours',
+        'Days',
+        'Shipments',
+        'Customers',
+        'Projects',
+        'Ratio',
+      ];
+      const normalizedSuggestedDrivers = (Array.isArray(parsedJson.suggestedDrivers) ? parsedJson.suggestedDrivers : []).map(
+        (d: any) => ({
+          code: String(d.code || 'DRV_AI_ITEM')
+            .toUpperCase()
+            .replace(/[^A-Z0-9_]/g, '_'),
+          name: String(d.name || 'Suggested Driver'),
+          description: String(d.description || ''),
+          category: (d.category || 'Operating Cost Drivers') as DriverCategoryId,
+          driverKind: (['Input', 'Calculated', 'Financial Output'].includes(d.driverKind) ? d.driverKind : 'Input') as
+            | 'Input'
+            | 'Calculated'
+            | 'Financial Output',
+          financialTarget: (d.financialTarget || 'Operational') as DriverFinancialLineTarget,
+          unit: (validUnits.includes(d.unit) ? d.unit : 'IDR') as DriverUnitType,
+          initialAssumedValue: Number(d.initialAssumedValue || 0),
+          rationale: String(d.rationale || ''),
+        })
+      );
+
+      // Run validation preview through sandboxed EOS Formula Engine before returning
+      const virtualDrivers: BusinessDriver[] = [
+        ...existingDrivers,
+        ...normalizedSuggestedDrivers.map(
+          (s: any) =>
+            ({
+              id: `virt-${s.code}`,
+              companyId: company.id,
+              code: s.code,
+              name: s.name,
+              description: s.description,
+              category: s.category,
+              driverKind: s.driverKind,
+              financialTarget: s.financialTarget,
+              unit: s.unit,
+              frequency: 'Quarterly',
+              dataSourceId: 'ai',
+              dataSourceName: 'AI Draft',
+              owner: actor,
+              isIndustrySpecific: true,
+              tags: [],
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+            }) satisfies BusinessDriver
+        ),
+      ];
+
+      const validationWarnings: string[] = [];
+      const validatedFormulas = (Array.isArray(parsedJson.suggestedFormulas) ? parsedJson.suggestedFormulas : []).map(
+        (f: any) => {
+          const targetCode = String(f.targetDriverCode || '')
+            .toUpperCase()
+            .replace(/[^A-Z0-9_]/g, '_');
+          const resUnit: DriverUnitType = validUnits.includes(f.resultUnit) ? f.resultUnit : 'IDR';
+          const chk = validateDriverFormulaSpec({
+            targetDriverCode: targetCode,
+            expression: String(f.expression || ''),
+            resultUnit: resUnit,
+            drivers: virtualDrivers,
+            existingFormulas: (db.driverFormulas || []).filter((x) => x.companyId === company.id),
+          });
+          if (!chk.valid) {
+            validationWarnings.push(`Formula ${targetCode}: ${chk.errorMessage}`);
+          }
+          return {
+            targetDriverCode: targetCode,
+            expression: String(f.expression || ''),
+            resultUnit: resUnit,
+            description: String(f.description || ''),
+            syntaxValid: chk.valid,
+            syntaxMessage: chk.valid ? `Tervalidasi (sample = ${chk.sampleOutput})` : chk.errorMessage || 'Perlu perbaikan',
+            requiresHumanApproval: true as const,
+          };
+        }
+      );
+
+      const out: DriverAiDraftOutput = {
+        businessModelDiagnosis: String(parsedJson.businessModelDiagnosis || `Diagnosis model penggerak untuk ${company.name}.`),
+        revenueStreams: Array.isArray(parsedJson.revenueStreams) ? parsedJson.revenueStreams : [],
+        costStructures: Array.isArray(parsedJson.costStructures) ? parsedJson.costStructures : [],
+        missingAssumptions: Array.isArray(parsedJson.missingAssumptions) ? parsedJson.missingAssumptions : [],
+        clarificationQuestions: Array.isArray(parsedJson.clarificationQuestions) ? parsedJson.clarificationQuestions : [],
+        validationWarnings,
+        suggestedDrivers: normalizedSuggestedDrivers,
+        suggestedFormulas: validatedFormulas,
+        generatedAt: new Date().toISOString(),
+      };
+
+      appendAuditLog(db, {
+        organizationId: company.organizationId,
+        companyId: company.id,
+        actor,
+        role,
+        action: 'AI_QUERY',
+        resource: 'driver_ai_generator',
+        resourceId: company.code,
+        beforeSummary: `${normalizedSuggestedDrivers.length} drivers`,
+        afterSummary: `${validatedFormulas.length} draft formulas (Pending Human Review)`,
+        result: 'SUCCESS',
+      });
+      saveDatabase(db);
+      return res.json({ ok: true, data: out });
+    } catch (err) {
+      console.error('Driver Planning AI error:', err);
+      const errMsg = err instanceof Error ? err.message : 'Gagal menghubungi layanan Gemini AI.';
+      return res.status(502).json({ ok: false, error: `Kesalahan AI Service: ${errMsg}` });
+    }
+  });
+
   // Traceable Report CSV Export (Bagian XI)
   app.get('/api/v1/reports/export', (req, res) => {
     const db = loadDatabase();
@@ -3589,6 +5580,49 @@ ${contextText}`;
             `${i.code},"${i.title}",${i.sourceType},${i.linkedKpiCode || '-'},${i.severity},"${i.owner}",${i.rcaMethod},${i.status},${i.effectivenessVerified}`
           );
         });
+    } else if (scope === 'ibp') {
+      const ibpBundle = buildIbpWorkspaceBundle(db, companyId, 'owner', req.query.planId ? String(req.query.planId) : undefined);
+      const p = ibpBundle.activePlan;
+      lines.push(`# IBP Plan,${p.code} (${p.name}) | ${p.versionLabel} | Status: ${p.status}`);
+      lines.push('');
+      lines.push('Period,Revenue (IDR),COGS (IDR),Gross Profit (IDR),Gross Margin %,OpEx (IDR),EBITDA (IDR),Net Income (IDR),Working Capital (IDR),CapEx (IDR),Free Cash Flow (IDR)');
+      p.financialSummary.periodBreakdown.forEach((row) => {
+        lines.push(
+          `${row.period},${row.revenueIdr},${row.cogsIdr},${row.grossProfitIdr},${row.grossMarginPct}%,${row.opexIdr},${row.ebitdaIdr},${row.netIncomeIdr},${row.workingCapitalIdr},${row.capexIdr},${row.freeCashFlowIdr}`
+        );
+      });
+      lines.push('');
+      lines.push('SKU,Product,Period,Sales Volume,Consensus Demand,Planned Supply,Supply-Demand Gap,Ending Inventory,Stockout Risk');
+      p.salesPlans.forEach((s) => {
+        const d = p.demandPlans.find((x) => x.sku === s.sku && x.period === s.period);
+        const sup = p.supplyPlans.find((x) => x.sku === s.sku && x.period === s.period);
+        const inv = p.inventoryPlans.find((x) => x.sku === s.sku && x.period === s.period);
+        lines.push(
+          `${s.sku},"${s.productName}",${s.period},${s.targetVolumeUnits},${d?.consensusDemandUnits ?? 0},${sup?.plannedSupplyUnits ?? 0},${sup?.supplyDemandGapUnits ?? 0},${inv?.endingInventoryUnits ?? 0},${inv?.stockoutRisk ? 'YES' : 'NO'}`
+        );
+      });
+    } else if (scope === 'driver-planning') {
+      const drvBundle = buildDriverWorkspaceBundle(
+        db,
+        companyId,
+        'owner',
+        req.query.scenarioId ? String(req.query.scenarioId) : undefined
+      );
+      lines.push(`# Driver Scenario,${drvBundle.activeScenario.code} (${drvBundle.activeScenario.name}) | Version: ${drvBundle.activeVersion.versionLabel}`);
+      lines.push('');
+      lines.push('Period,Kind,Revenue (IDR),COGS (IDR),Gross Profit (IDR),OpEx (IDR),EBITDA (IDR),Net Income (IDR),Working Capital (IDR),CapEx (IDR),Free Cash Flow (IDR),Production Volume,Capacity Utilization %');
+      drvBundle.calculationResults.forEach((r) => {
+        lines.push(
+          `${r.period},${r.periodKind},${r.revenueIdr},${r.cogsIdr},${r.grossProfitIdr},${r.opexIdr},${r.ebitdaIdr},${r.netIncomeIdr},${r.workingCapitalIdr},${r.capexIdr},${r.freeCashFlowIdr},${r.productionVolumeUnits},${r.capacityUtilizationPct}%`
+        );
+      });
+      lines.push('');
+      lines.push('Sensitivity Rank,Driver Code,Driver Name,Category,+10% Revenue Delta (IDR),+10% EBITDA Delta (IDR),+10% FCF Delta (IDR)');
+      drvBundle.sensitivityMatrix.forEach((s) => {
+        lines.push(
+          `${s.sensitivityRank},${s.driverCode},"${s.driverName}","${s.category}",${s.plus10RevenueDeltaIdr},${s.plus10EbitdaDeltaIdr},${s.plus10FcfDeltaIdr}`
+        );
+      });
     } else {
       lines.push('Code,KPI Name,Department,Owner,Formula,Direction,Target,Actual,Achievement %,Status,Data Source');
       db.kpis

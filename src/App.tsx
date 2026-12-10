@@ -37,6 +37,8 @@ import {
   Workflow,
   Share2,
   Bot,
+  GitMerge,
+  Calculator,
 } from 'lucide-react';
 import { EbosDatabase, NavSectionId, RoleCode } from './types/ebos';
 import { CURRICULUM_MODULES } from './data/curriculumIndex';
@@ -47,6 +49,8 @@ import { ProcessMiningView } from './components/views/ProcessMiningView';
 import { PredictiveBiView } from './components/views/PredictiveBiView';
 import { KnowledgeGraphView } from './components/views/KnowledgeGraphView';
 import { AiWorkforceView } from './components/views/AiWorkforceView';
+import { IntegratedBusinessPlanningView } from './components/views/IntegratedBusinessPlanningView';
+import { DriverBasedPlanningView } from './components/views/DriverBasedPlanningView';
 import { ebosApi } from './services/api';
 import { ExecutiveOverview } from './components/views/ExecutiveOverview';
 import {
@@ -105,6 +109,8 @@ const NAV_GROUPS: NavGroup[] = [
       { id: 'predictive-bi', label: 'Predictive BI', icon: BarChart3 },
       { id: 'knowledge-graph', label: 'Knowledge Graph', icon: Share2 },
       { id: 'ai-workforce', label: 'AI Agent Workforce', icon: Bot },
+      { id: 'ibp', label: 'Integrated Business Planning', icon: GitMerge },
+      { id: 'driver-planning', label: 'Driver-Based Planning', icon: Calculator },
       { id: 'executive', label: 'Executive Overview', icon: LayoutDashboard },
     ],
   },
@@ -265,6 +271,20 @@ export default function App() {
         nav: 'ai-workforce',
       });
     }
+    if ('ibp integrated business planning sales demand supply consensus capacity budget'.includes(q) || q.includes('ibp') || q.includes('consensus') || q.includes('demand') || q.includes('supply')) {
+      results.push({
+        label: 'EOS Integrated Business Planning (IBP Control Center)',
+        meta: 'Cross-Functional Planning & Consensus Engine',
+        nav: 'ibp',
+      });
+    }
+    if ('driver based planning formula sensitivity lineage tree assumptions ebitda'.includes(q) || q.includes('driver') || q.includes('formula') || q.includes('lineage')) {
+      results.push({
+        label: 'EOS Driver-Based Planning Engine (Formula & Sensitivity)',
+        meta: 'Driver-Based FP&A & Operational Modelling',
+        nav: 'driver-planning',
+      });
+    }
 
     CURRICULUM_MODULES
       .filter(
@@ -417,6 +437,28 @@ export default function App() {
             onCompanyChange={setActiveCompanyId}
             onNavigate={setActiveNav}
             onRefresh={refreshWorkspace}
+            onNotify={notify}
+          />
+        );
+      case 'ibp':
+        return (
+          <IntegratedBusinessPlanningView
+            db={db}
+            company={activeCompany}
+            role={role}
+            onRefresh={refreshWorkspace}
+            onNavigate={setActiveNav}
+            onNotify={notify}
+          />
+        );
+      case 'driver-planning':
+        return (
+          <DriverBasedPlanningView
+            db={db}
+            company={activeCompany}
+            role={role}
+            onRefresh={refreshWorkspace}
+            onNavigate={setActiveNav}
             onNotify={notify}
           />
         );

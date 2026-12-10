@@ -15,6 +15,11 @@ import {
   DEFAULT_AGENT_MODEL_CONFIGS,
   seedAiWorkforceForCompany,
 } from './aiWorkforceEngine';
+import { seedIbpForCompany } from './ibpEngine';
+import {
+  DRIVER_CATEGORIES,
+  seedDriverPlanningForCompany,
+} from './driverPlanningEngine';
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const DB_FILE = path.join(DATA_DIR, 'ebos-db.json');
@@ -183,6 +188,37 @@ export function loadDatabase(): EbosDatabase {
           parsed.agentExecutionBudgetIdr = 50_000_000;
           changed = true;
         }
+        if (!Array.isArray(parsed.ibpCycles) || parsed.ibpCycles.length === 0) {
+          const seededIbp = parsed.companies.map((c) => seedIbpForCompany(parsed, c.id));
+          parsed.ibpCycles = seededIbp.map((s) => s.cycle);
+          parsed.ibpDimensions = seededIbp.map((s) => s.dimension);
+          parsed.ibpPlans = seededIbp.flatMap((s) => s.plans);
+          parsed.ibpPlanVersions = seededIbp.flatMap((s) => s.versions);
+          parsed.ibpPlanSubmissions = seededIbp.flatMap((s) => s.submissions);
+          parsed.ibpConsensusPlans = seededIbp.flatMap((s) => s.consensusPlans);
+          parsed.ibpDecisions = seededIbp.flatMap((s) => s.decisions);
+          parsed.ibpActionItems = seededIbp.flatMap((s) => s.actionItems);
+          parsed.ibpApprovals = seededIbp.flatMap((s) => s.approvals);
+          changed = true;
+        }
+        if (!Array.isArray(parsed.ibpConsensusPlans)) {
+          parsed.ibpConsensusPlans = [];
+          changed = true;
+        }
+        if (!Array.isArray(parsed.businessDrivers) || parsed.businessDrivers.length === 0) {
+          const drvSeed = parsed.companies.map((c) => seedDriverPlanningForCompany(parsed, c.id));
+          parsed.driverCategories = structuredClone(DRIVER_CATEGORIES);
+          parsed.driverDataSources = drvSeed.flatMap((s) => s.dataSources);
+          parsed.businessDrivers = drvSeed.flatMap((s) => s.drivers);
+          parsed.driverFormulas = drvSeed.flatMap((s) => s.formulas);
+          parsed.driverDependencies = drvSeed.flatMap((s) => s.dependencies);
+          parsed.driverValues = drvSeed.flatMap((s) => s.values);
+          parsed.driverAssumptions = drvSeed.flatMap((s) => s.assumptions);
+          parsed.driverScenarios = drvSeed.flatMap((s) => s.scenarios);
+          parsed.driverModelVersions = drvSeed.flatMap((s) => s.versions);
+          parsed.driverApprovals = drvSeed.flatMap((s) => s.approvals);
+          changed = true;
+        }
         if (Array.isArray(parsed.phaseRegistry)) {
           const seedRef = createInitialSeedDatabase();
           const existingIds = new Set(parsed.phaseRegistry.map((p) => p.id));
@@ -237,6 +273,27 @@ export function loadDatabase(): EbosDatabase {
   seeded.agentAuditLogs = wfSeeded.flatMap((w) => w.auditLogs);
   seeded.agentKillSwitchActive = false;
   seeded.agentExecutionBudgetIdr = 50_000_000;
+  const ibpSeeded = seeded.companies.map((c) => seedIbpForCompany(seeded, c.id));
+  seeded.ibpCycles = ibpSeeded.map((s) => s.cycle);
+  seeded.ibpDimensions = ibpSeeded.map((s) => s.dimension);
+  seeded.ibpPlans = ibpSeeded.flatMap((s) => s.plans);
+  seeded.ibpPlanVersions = ibpSeeded.flatMap((s) => s.versions);
+  seeded.ibpPlanSubmissions = ibpSeeded.flatMap((s) => s.submissions);
+  seeded.ibpConsensusPlans = ibpSeeded.flatMap((s) => s.consensusPlans);
+  seeded.ibpDecisions = ibpSeeded.flatMap((s) => s.decisions);
+  seeded.ibpActionItems = ibpSeeded.flatMap((s) => s.actionItems);
+  seeded.ibpApprovals = ibpSeeded.flatMap((s) => s.approvals);
+  const drvSeeded = seeded.companies.map((c) => seedDriverPlanningForCompany(seeded, c.id));
+  seeded.driverCategories = structuredClone(DRIVER_CATEGORIES);
+  seeded.driverDataSources = drvSeeded.flatMap((s) => s.dataSources);
+  seeded.businessDrivers = drvSeeded.flatMap((s) => s.drivers);
+  seeded.driverFormulas = drvSeeded.flatMap((s) => s.formulas);
+  seeded.driverDependencies = drvSeeded.flatMap((s) => s.dependencies);
+  seeded.driverValues = drvSeeded.flatMap((s) => s.values);
+  seeded.driverAssumptions = drvSeeded.flatMap((s) => s.assumptions);
+  seeded.driverScenarios = drvSeeded.flatMap((s) => s.scenarios);
+  seeded.driverModelVersions = drvSeeded.flatMap((s) => s.versions);
+  seeded.driverApprovals = drvSeeded.flatMap((s) => s.approvals);
   saveDatabase(seeded);
   return seeded;
 }
@@ -287,6 +344,27 @@ export function resetToSeedDatabase(): EbosDatabase {
   seeded.agentAuditLogs = wfReset.flatMap((w) => w.auditLogs);
   seeded.agentKillSwitchActive = false;
   seeded.agentExecutionBudgetIdr = 50_000_000;
+  const ibpReset = seeded.companies.map((c) => seedIbpForCompany(seeded, c.id));
+  seeded.ibpCycles = ibpReset.map((s) => s.cycle);
+  seeded.ibpDimensions = ibpReset.map((s) => s.dimension);
+  seeded.ibpPlans = ibpReset.flatMap((s) => s.plans);
+  seeded.ibpPlanVersions = ibpReset.flatMap((s) => s.versions);
+  seeded.ibpPlanSubmissions = ibpReset.flatMap((s) => s.submissions);
+  seeded.ibpConsensusPlans = ibpReset.flatMap((s) => s.consensusPlans);
+  seeded.ibpDecisions = ibpReset.flatMap((s) => s.decisions);
+  seeded.ibpActionItems = ibpReset.flatMap((s) => s.actionItems);
+  seeded.ibpApprovals = ibpReset.flatMap((s) => s.approvals);
+  const drvReset = seeded.companies.map((c) => seedDriverPlanningForCompany(seeded, c.id));
+  seeded.driverCategories = structuredClone(DRIVER_CATEGORIES);
+  seeded.driverDataSources = drvReset.flatMap((s) => s.dataSources);
+  seeded.businessDrivers = drvReset.flatMap((s) => s.drivers);
+  seeded.driverFormulas = drvReset.flatMap((s) => s.formulas);
+  seeded.driverDependencies = drvReset.flatMap((s) => s.dependencies);
+  seeded.driverValues = drvReset.flatMap((s) => s.values);
+  seeded.driverAssumptions = drvReset.flatMap((s) => s.assumptions);
+  seeded.driverScenarios = drvReset.flatMap((s) => s.scenarios);
+  seeded.driverModelVersions = drvReset.flatMap((s) => s.versions);
+  seeded.driverApprovals = drvReset.flatMap((s) => s.approvals);
   saveDatabase(seeded);
   return seeded;
 }

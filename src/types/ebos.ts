@@ -1,5 +1,7 @@
 export type NavSectionId =
   | 'academy'
+  | 'ibp'
+  | 'driver-planning'
   | 'executive'
   | 'digital-twin'
   | 'what-if'
@@ -1237,6 +1239,27 @@ export interface EbosDatabase {
   agentAuditLogs?: AgentAuditLog[];
   agentKillSwitchActive?: boolean;
   agentExecutionBudgetIdr?: number;
+  ibpCycles?: IBPCycle[];
+  ibpDimensions?: IBPPlanningDimension[];
+  ibpPlans?: IBPPlan[];
+  ibpPlanVersions?: IBPPlanVersion[];
+  ibpPlanSubmissions?: IBPPlanSubmission[];
+  ibpConsensusPlans?: IBPConsensusPlan[];
+  ibpDecisions?: IBPDecision[];
+  ibpActionItems?: IBPActionItem[];
+  ibpApprovals?: IBPApproval[];
+  driverCategories?: DriverCategorySpec[];
+  businessDrivers?: BusinessDriver[];
+  driverValues?: DriverValuePoint[];
+  driverAssumptions?: DriverAssumption[];
+  driverFormulas?: DriverFormula[];
+  driverDependencies?: DriverDependency[];
+  driverModelVersions?: DriverModelVersion[];
+  driverScenarios?: DriverScenario[];
+  driverCalculationResults?: DriverCalculationResult[];
+  driverValidationResults?: DriverValidationResult[];
+  driverDataSources?: DriverDataSource[];
+  driverApprovals?: DriverApproval[];
 }
 
 // ============================================================================
@@ -2683,6 +2706,847 @@ export interface AiWorkforceBundle {
     successRatePct: number;
   }[];
 }
+
+// ============================================================================
+// EOS INTEGRATED BUSINESS PLANNING (IBP)
+// ============================================================================
+export type IbpCadence = 'Monthly' | 'Quarterly' | 'Annual';
+
+export type IbpWorkflowStage =
+  | 'Business Assumptions'
+  | 'Sales Planning'
+  | 'Demand Planning'
+  | 'Supply Planning'
+  | 'Operational Planning'
+  | 'Financial Planning'
+  | 'Management Review'
+  | 'Approved';
+
+export type IbpScenarioType =
+  | 'Base Case'
+  | 'Upside Case'
+  | 'Downside Case'
+  | 'Stress Case'
+  | 'Custom Case';
+
+export type IbpDepartmentCode = 'Sales' | 'Demand' | 'Supply' | 'Operations' | 'Finance';
+
+export type IbpDataClassification = 'Actual' | 'Budget' | 'Forecast' | 'Scenario';
+
+export interface IBPCycle {
+  id: string;
+  companyId: string;
+  code: string;
+  name: string;
+  cadence: IbpCadence;
+  fiscalYear: number;
+  periods: string[]; // e.g. ['2027-Q1', '2027-Q2', '2027-Q3', '2027-Q4']
+  currentStage: IbpWorkflowStage;
+  status: 'Active' | 'In Review' | 'Locked' | 'Archived';
+  owner: string;
+  reviewDate: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface IBPPlanningDimension {
+  id: string;
+  companyId: string;
+  businessUnits: string[];
+  locations: string[];
+  channels: string[];
+  customerSegments: string[];
+  territories: string[];
+  periods: string[];
+  currency: CurrencyCode;
+}
+
+export interface IBPAssumption {
+  id: string;
+  planId: string;
+  companyId: string;
+  category: 'Commercial' | 'Demand' | 'Supply' | 'Operations' | 'Financial' | 'Macro';
+  key: string;
+  label: string;
+  value: number;
+  unit: string;
+  classification: IbpDataClassification;
+  sourceRef: string;
+  isUnresolved: boolean;
+  notes: string;
+  updatedBy: string;
+  updatedAt: string;
+}
+
+export interface SalesPlanRow {
+  id: string;
+  planId: string;
+  companyId: string;
+  businessUnit: string;
+  location: string;
+  productId: string;
+  sku: string;
+  productName: string;
+  customerSegment: string;
+  channel: string;
+  territory: string;
+  period: string;
+  targetVolumeUnits: number;
+  sellingPriceIdr: number;
+  promotionDiscountPct: number;
+  pipelineCoveragePct: number;
+  salesCapacityUnits: number;
+  revenueTargetIdr: number;
+  manualOverrideReason?: string;
+  updatedBy: string;
+}
+
+export interface DemandPlanRow {
+  id: string;
+  planId: string;
+  companyId: string;
+  productId: string;
+  sku: string;
+  productName: string;
+  customerSegment: string;
+  period: string;
+  historicalDemandUnits: number;
+  statisticalForecastUnits: number;
+  seasonalityIndex: number;
+  marketGrowthPct: number;
+  promoUpliftPct: number;
+  humanAdjustmentUnits: number;
+  consensusDemandUnits: number;
+  overrideJustification?: string;
+}
+
+export interface SupplyPlanRow {
+  id: string;
+  planId: string;
+  companyId: string;
+  productId: string;
+  sku: string;
+  productName: string;
+  location: string;
+  period: string;
+  beginningInventoryUnits: number;
+  safetyStockUnits: number;
+  plannedProcurementUnits: number;
+  supplierCapacityUnits: number;
+  leadTimeDays: number;
+  plannedSupplyUnits: number;
+  supplyDemandGapUnits: number; // plannedSupplyUnits - consensusDemandUnits
+}
+
+export interface ProductionPlanRow {
+  id: string;
+  planId: string;
+  companyId: string;
+  productId: string;
+  sku: string;
+  productName: string;
+  facilityName: string;
+  period: string;
+  plannedProductionUnits: number;
+  materialRequiredUnits: number;
+  materialAvailableUnits: number;
+  machineCapacityUnits: number;
+  efficiencyPct: number;
+}
+
+export interface CapacityPlanRow {
+  id: string;
+  planId: string;
+  companyId: string;
+  orgUnitName: string;
+  location: string;
+  period: string;
+  machineHoursAvailable: number;
+  machineHoursRequired: number;
+  workforceHeadcountAvailable: number;
+  workforceHeadcountRequired: number;
+  facilityUtilizationPct: number;
+  logisticsCapacityPct: number;
+  operationalCostIdr: number;
+}
+
+export interface InventoryPlanRow {
+  id: string;
+  planId: string;
+  companyId: string;
+  productId: string;
+  sku: string;
+  productName: string;
+  location: string;
+  period: string;
+  openingInventoryUnits: number;
+  inboundSupplyUnits: number;
+  outboundDemandUnits: number;
+  endingInventoryUnits: number;
+  safetyStockTargetUnits: number;
+  unitCostIdr: number;
+  inventoryValueIdr: number;
+  dioDays: number;
+  stockoutRisk: boolean;
+}
+
+export interface ProcurementPlanRow {
+  id: string;
+  planId: string;
+  companyId: string;
+  materialName: string;
+  supplierName: string;
+  skuLinked: string;
+  period: string;
+  requiredMaterialUnits: number;
+  orderedQtyUnits: number;
+  unitCostIdr: number;
+  totalProcurementCostIdr: number;
+  supplierLeadTimeDays: number;
+  supplierCapacityPct: number;
+}
+
+export interface IBPFinancialDriverTrace {
+  financialLine: string;
+  formulaCode: string;
+  amountIdr: number;
+  operationalSourceSummary: string;
+  affectedDepartments: IbpDepartmentCode[];
+}
+
+export interface IBPFinancialSummary {
+  periodBreakdown: {
+    period: string;
+    revenueIdr: number;
+    cogsIdr: number;
+    grossProfitIdr: number;
+    grossMarginPct: number;
+    opexIdr: number;
+    ebitdaIdr: number;
+    ebitdaMarginPct: number;
+    ebitIdr: number;
+    netIncomeIdr: number;
+    inventoryValueIdr: number;
+    accountsReceivableIdr: number;
+    accountsPayableIdr: number;
+    workingCapitalIdr: number;
+    operatingCashFlowIdr: number;
+    capexIdr: number;
+    freeCashFlowIdr: number;
+  }[];
+  totals: {
+    revenueIdr: number;
+    cogsIdr: number;
+    grossProfitIdr: number;
+    grossMarginPct: number;
+    opexIdr: number;
+    ebitdaIdr: number;
+    ebitdaMarginPct: number;
+    ebitIdr: number;
+    netIncomeIdr: number;
+    endingInventoryValueIdr: number;
+    accountsReceivableIdr: number;
+    accountsPayableIdr: number;
+    workingCapitalIdr: number;
+    operatingCashFlowIdr: number;
+    capexIdr: number;
+    freeCashFlowIdr: number;
+  };
+  formulaTrace: IBPFinancialDriverTrace[];
+}
+
+export interface IBPReconciliationResult {
+  id: string;
+  planId: string;
+  companyId: string;
+  ruleCode:
+    | 'SALES_EXCEEDS_SUPPLY'
+    | 'DEMAND_EXCEEDS_CAPACITY'
+    | 'PRODUCTION_EXCEEDS_MATERIAL'
+    | 'REVENUE_PRICE_VOLUME_MISMATCH'
+    | 'WORKFORCE_EXCEEDS_CAPACITY'
+    | 'INVENTORY_BALANCE_INCONSISTENT'
+    | 'FINANCIAL_OPS_RECON_GAP';
+  severity: 'Critical' | 'Warning' | 'Info';
+  title: string;
+  description: string;
+  period: string;
+  affectedRecordIds: string[];
+  responsibleDepartment: IbpDepartmentCode;
+  varianceAmountLabel: string;
+  suggestedResolution: string;
+  resolved: boolean;
+}
+
+export interface IBPPlan {
+  id: string;
+  cycleId: string;
+  companyId: string;
+  code: string;
+  name: string;
+  scenarioType: IbpScenarioType;
+  classification: IbpDataClassification;
+  versionNumber: number;
+  versionLabel: string;
+  status: 'Draft' | 'Submitted' | 'In Review' | 'Approved' | 'Locked' | 'Superseded';
+  isConsensusBaseline: boolean;
+  locked: boolean;
+  owner: string;
+  notes: string;
+  capexPlannedIdr: number;
+  dsoDaysAssumption: number;
+  dpoDaysAssumption: number;
+  taxRatePct: number;
+  depreciationIdrPerPeriod: number;
+  assumptions: IBPAssumption[];
+  salesPlans: SalesPlanRow[];
+  demandPlans: DemandPlanRow[];
+  supplyPlans: SupplyPlanRow[];
+  productionPlans: ProductionPlanRow[];
+  capacityPlans: CapacityPlanRow[];
+  inventoryPlans: InventoryPlanRow[];
+  procurementPlans: ProcurementPlanRow[];
+  financialSummary: IBPFinancialSummary;
+  reconciliationResults: IBPReconciliationResult[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface IBPPlanVersion {
+  id: string;
+  planId: string;
+  cycleId: string;
+  companyId: string;
+  versionNumber: number;
+  versionLabel: string;
+  scenarioType: IbpScenarioType;
+  status: 'Draft' | 'Submitted' | 'Approved' | 'Locked';
+  changeSummary: string;
+  manualOverrideCount: number;
+  revenueTotalIdr: number;
+  ebitdaTotalIdr: number;
+  freeCashFlowTotalIdr: number;
+  openCriticalGaps: number;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface IBPPlanSubmission {
+  id: string;
+  planId: string;
+  cycleId: string;
+  companyId: string;
+  department: IbpDepartmentCode;
+  submittedBy: string;
+  role: RoleCode;
+  summaryMetrics: {
+    revenueOrVolumeLabel: string;
+    costOrCapacityLabel: string;
+    keyAssumptions: string;
+  };
+  status: 'Submitted' | 'Accepted into Consensus' | 'Revision Requested';
+  reviewComment: string;
+  submittedAt: string;
+}
+
+export interface IBPConsensusPlan {
+  id: string;
+  cycleId: string;
+  companyId: string;
+  approvedPlanId: string;
+  approvedVersionLabel: string;
+  approvedBy: string;
+  approvedRole: RoleCode;
+  meetingNotes: string;
+  revenueTargetIdr: number;
+  ebitdaTargetIdr: number;
+  freeCashFlowTargetIdr: number;
+  unresolvedGapCount: number;
+  approvedAt: string;
+}
+
+export interface IBPDecision {
+  id: string;
+  cycleId: string;
+  planId: string;
+  companyId: string;
+  code: string;
+  title: string;
+  decisionSummary: string;
+  impactedDepartments: IbpDepartmentCode[];
+  financialImpactIdr: number;
+  decidedBy: string;
+  role: RoleCode;
+  meetingDate: string;
+  status: 'Proposed' | 'Approved' | 'Implemented';
+}
+
+export interface IBPActionItem {
+  id: string;
+  cycleId: string;
+  planId: string;
+  companyId: string;
+  code: string;
+  title: string;
+  department: IbpDepartmentCode;
+  owner: string;
+  dueDate: string;
+  priority: 'Critical' | 'High' | 'Medium';
+  status: 'Open' | 'In Progress' | 'Done';
+  linkedProjectId?: string | null;
+}
+
+export interface IBPApproval {
+  id: string;
+  cycleId: string;
+  planId: string;
+  companyId: string;
+  versionLabel: string;
+  action: 'Submitted' | 'Approved' | 'Rejected' | 'Locked' | 'Override Recorded';
+  actor: string;
+  role: RoleCode;
+  comment: string;
+  timestamp: string;
+}
+
+export interface IBPAiDraftOutput {
+  completenessScorePct: number;
+  verifiedInputs: string[];
+  explicitAssumptions: { key: string; label: string; value: number; unit: string; reason: string }[];
+  unresolvedInputs: string[];
+  clarificationQuestions: string[];
+  inconsistenciesDetected: string[];
+  executiveSummary: string;
+  suggestedSalesAdjustPct: number;
+  suggestedDemandGrowthPct: number;
+  suggestedProcurementBoostPct: number;
+  suggestedCapexIdr: number;
+  proposedScenarios: {
+    scenarioType: IbpScenarioType;
+    name: string;
+    assumptionsSummary: string;
+    operationalImplications: string;
+    financialConsequences: string;
+    salesVolumeDeltaPct: number;
+    sellingPriceDeltaPct: number;
+    materialCostDeltaPct: number;
+    capacityBoostPct: number;
+    projectedRevenueIdr: number;
+    projectedEbitdaIdr: number;
+    projectedCashFlowIdr: number;
+  }[];
+  generatedAt: string;
+}
+
+export interface IBPWorkspaceBundle {
+  company: {
+    id: string;
+    code: string;
+    name: string;
+    industry: string;
+    currency: CurrencyCode;
+  };
+  role: RoleCode;
+  cycles: IBPCycle[];
+  activeCycle: IBPCycle;
+  dimensions: IBPPlanningDimension;
+  plans: IBPPlan[];
+  activePlan: IBPPlan;
+  versions: IBPPlanVersion[];
+  submissions: IBPPlanSubmission[];
+  consensusPlans: IBPConsensusPlan[];
+  decisions: IBPDecision[];
+  actionItems: IBPActionItem[];
+  approvals: IBPApproval[];
+  scenarioComparison: {
+    planId: string;
+    name: string;
+    scenarioType: IbpScenarioType;
+    versionLabel: string;
+    status: string;
+    revenueIdr: number;
+    cogsIdr: number;
+    ebitdaIdr: number;
+    ebitdaMarginPct: number;
+    freeCashFlowIdr: number;
+    criticalGapCount: number;
+    warningGapCount: number;
+  }[];
+  eosIntegrationSignals: {
+    domain05BusinessPlansCount: number;
+    domain07BudgetRevenueIdr: number;
+    domain07BudgetActualVariancePct: number;
+    domain09WeightedPipelineIdr: number;
+    domain12ActiveOpsCount: number;
+    domain14KpiAtRiskCount: number;
+    digitalTwinBaselineEbitdaIdr: number;
+    whatIfScenarioCount: number;
+    predictiveForecastRevenueIdr: number | null;
+    aiWorkforceActiveAgents: number;
+  };
+}
+
+// ============================================================================
+// EOS DRIVER-BASED PLANNING ENGINE (§1–§9)
+// ============================================================================
+export type DriverCategoryId =
+  | 'Revenue Drivers'
+  | 'Sales Drivers'
+  | 'Customer Drivers'
+  | 'Pricing Drivers'
+  | 'Production Drivers'
+  | 'Procurement Drivers'
+  | 'Inventory Drivers'
+  | 'Workforce Drivers'
+  | 'Logistics Drivers'
+  | 'Operating Cost Drivers'
+  | 'Capital Expenditure Drivers'
+  | 'Working Capital Drivers';
+
+export type DriverUnitType =
+  | 'IDR'
+  | 'Units'
+  | 'IDR/Unit'
+  | '%'
+  | 'Headcount'
+  | 'Hours'
+  | 'Days'
+  | 'Shipments'
+  | 'Customers'
+  | 'Projects'
+  | 'Ratio';
+
+export type DriverPlanningFrequency = 'Monthly' | 'Quarterly' | 'Annual';
+
+export type DriverFinancialLineTarget =
+  | 'Revenue'
+  | 'COGS'
+  | 'Gross Profit'
+  | 'Operating Expenses'
+  | 'Payroll'
+  | 'Marketing Expenses'
+  | 'Logistics Costs'
+  | 'EBITDA'
+  | 'EBIT'
+  | 'Net Income'
+  | 'Inventory'
+  | 'Accounts Receivable'
+  | 'Accounts Payable'
+  | 'Working Capital'
+  | 'Capital Expenditure'
+  | 'Depreciation'
+  | 'Operating Cash Flow'
+  | 'Free Cash Flow'
+  | 'Operational';
+
+export interface DriverCategorySpec {
+  id: string;
+  name: DriverCategoryId;
+  domainFocus: 'Commercial' | 'Operations' | 'Workforce' | 'Finance';
+  description: string;
+  defaultUnit: DriverUnitType;
+}
+
+export interface DriverDataSource {
+  id: string;
+  companyId: string;
+  code: string;
+  name: string;
+  eosModule: string;
+  refreshCadence: DriverPlanningFrequency;
+  lastSyncedAt: string;
+  status: 'Connected' | 'Manual Input' | 'Pending Sync';
+}
+
+export interface BusinessDriver {
+  id: string;
+  companyId: string;
+  code: string; // e.g., DRV_SALES_VOL, DRV_ASP, DRV_REV
+  name: string;
+  description: string;
+  category: DriverCategoryId;
+  driverKind: 'Input' | 'Calculated' | 'Financial Output';
+  financialTarget: DriverFinancialLineTarget;
+  unit: DriverUnitType;
+  frequency: DriverPlanningFrequency;
+  dataSourceId: string;
+  dataSourceName: string;
+  owner: string;
+  isIndustrySpecific: boolean;
+  formulaId?: string | null;
+  tags: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DriverValuePoint {
+  id: string;
+  companyId: string;
+  driverId: string;
+  driverCode: string;
+  scenarioId: string;
+  period: string;
+  valueType: 'Actual' | 'Forecast';
+  value: number;
+  unit: DriverUnitType;
+  sourceDoc: string;
+}
+
+export interface DriverAssumption {
+  id: string;
+  companyId: string;
+  driverId: string;
+  driverCode: string;
+  scenarioId: string;
+  versionId: string;
+  period: string;
+  classification: 'Historical Baseline' | 'Planning Assumption' | 'Management Adjustment' | 'Forecast Assumption' | 'Scenario Assumption';
+  baselineValue: number;
+  assumedValue: number;
+  overrideDelta: number;
+  overrideJustification?: string;
+  unit: DriverUnitType;
+  owner: string;
+  source: string;
+  effectivePeriod: string;
+  updatedAt: string;
+}
+
+export interface DriverFormula {
+  id: string;
+  companyId: string;
+  targetDriverId: string;
+  targetDriverCode: string;
+  expression: string;
+  description: string;
+  dependentDriverCodes: string[];
+  resultUnit: DriverUnitType;
+  roundingDecimals: number;
+  version: string;
+  approvalStatus: 'Draft' | 'Pending Approval' | 'Approved' | 'Rejected';
+  aiGenerated: boolean;
+  approvedBy?: string | null;
+  approvedAt?: string | null;
+  createdBy: string;
+  updatedAt: string;
+}
+
+export interface DriverDependency {
+  id: string;
+  companyId: string;
+  sourceDriverCode: string;
+  targetDriverCode: string;
+  relationshipType: 'Feeds' | 'Drives' | 'Constraints';
+  impactWeightPct: number;
+  formulaId: string;
+}
+
+export interface DriverModelVersion {
+  id: string;
+  companyId: string;
+  scenarioId: string;
+  versionNumber: number;
+  versionLabel: string;
+  status: 'Draft' | 'In Review' | 'Approved' | 'Locked';
+  changeSummary: string;
+  driverCount: number;
+  formulaCount: number;
+  validationStatus: 'Valid' | 'Warning' | 'Error';
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface DriverScenario {
+  id: string;
+  companyId: string;
+  code: string;
+  name: string;
+  scenarioType: 'Base Case' | 'Upside Case' | 'Downside Case' | 'Stress Case' | 'Custom Case';
+  description: string;
+  activeVersionId: string;
+  status: 'Draft' | 'Active' | 'Approved' | 'Locked';
+  locked: boolean;
+  owner: string;
+  updatedAt: string;
+}
+
+export interface DriverValidationResult {
+  id: string;
+  companyId: string;
+  driverCode: string;
+  formulaId?: string;
+  severity: 'Info' | 'Warning' | 'Error';
+  checkType: 'UnitDefined' | 'UnitCompatibility' | 'SyntaxCheck' | 'CircularDependency' | 'MissingInput' | 'FormulaApproval';
+  message: string;
+  suggestedFix: string;
+  passed: boolean;
+}
+
+export interface DriverCalculationResult {
+  id: string;
+  companyId: string;
+  scenarioId: string;
+  versionId: string;
+  period: string;
+  periodKind: 'Actual' | 'Forecast';
+  // Financial outputs
+  revenueIdr: number;
+  cogsIdr: number;
+  grossProfitIdr: number;
+  grossMarginPct: number;
+  payrollIdr: number;
+  marketingIdr: number;
+  logisticsIdr: number;
+  opexIdr: number;
+  ebitdaIdr: number;
+  ebitdaMarginPct: number;
+  depreciationIdr: number;
+  ebitIdr: number;
+  netIncomeIdr: number;
+  inventoryIdr: number;
+  accountsReceivableIdr: number;
+  accountsPayableIdr: number;
+  workingCapitalIdr: number;
+  capexIdr: number;
+  operatingCashFlowIdr: number;
+  freeCashFlowIdr: number;
+  // Operational outputs
+  productionVolumeUnits: number;
+  productionYieldPct: number;
+  capacityUtilizationPct: number;
+  materialConsumptionUnits: number;
+  laborHours: number;
+  shipmentVolume: number;
+  warehouseUtilizationPct: number;
+  procurementQtyUnits: number;
+  headcountRequired: number;
+  // Computed map per driver code
+  driverValuesByCode: Record<string, number>;
+}
+
+export interface DriverApproval {
+  id: string;
+  companyId: string;
+  targetType: 'Formula' | 'ModelVersion' | 'Override';
+  targetId: string;
+  targetLabel: string;
+  action: 'Submitted' | 'Approved' | 'Rejected' | 'Locked';
+  actor: string;
+  role: RoleCode;
+  comment: string;
+  timestamp: string;
+}
+
+export interface DriverSensitivityRow {
+  driverCode: string;
+  driverName: string;
+  category: DriverCategoryId;
+  unit: DriverUnitType;
+  baseValue: number;
+  plus10RevenueDeltaIdr: number;
+  plus10EbitdaDeltaIdr: number;
+  minus10EbitdaDeltaIdr: number;
+  plus10FcfDeltaIdr: number;
+  sensitivityRank: number;
+}
+
+export interface DriverTreeNode {
+  id: string;
+  driverCode: string;
+  label: string;
+  unit: DriverUnitType;
+  forecastValue: number;
+  historicalValue: number;
+  formulaExpr?: string;
+  operatorLabel?: string;
+  children: DriverTreeNode[];
+}
+
+export interface DriverLineageTrace {
+  targetDriverCode: string;
+  targetDriverName: string;
+  targetForecastTotal: number;
+  unit: DriverUnitType;
+  formulaExpression: string;
+  upstreamChain: {
+    depth: number;
+    driverCode: string;
+    driverName: string;
+    category: DriverCategoryId;
+    unit: DriverUnitType;
+    forecastTotal: number;
+    contributionNote: string;
+  }[];
+}
+
+export interface DriverAiDraftOutput {
+  businessModelDiagnosis: string;
+  revenueStreams: string[];
+  costStructures: string[];
+  missingAssumptions: string[];
+  clarificationQuestions: string[];
+  validationWarnings: string[];
+  suggestedDrivers: {
+    code: string;
+    name: string;
+    description: string;
+    category: DriverCategoryId;
+    driverKind: 'Input' | 'Calculated' | 'Financial Output';
+    financialTarget: DriverFinancialLineTarget;
+    unit: DriverUnitType;
+    initialAssumedValue: number;
+    rationale: string;
+  }[];
+  suggestedFormulas: {
+    targetDriverCode: string;
+    expression: string;
+    resultUnit: DriverUnitType;
+    description: string;
+    syntaxValid: boolean;
+    syntaxMessage: string;
+    requiresHumanApproval: true;
+  }[];
+  generatedAt: string;
+}
+
+export interface DriverWorkspaceBundle {
+  company: {
+    id: string;
+    code: string;
+    name: string;
+    industry: string;
+    businessModelType: string;
+    currency: CurrencyCode;
+  };
+  role: RoleCode;
+  categories: DriverCategorySpec[];
+  dataSources: DriverDataSource[];
+  drivers: BusinessDriver[];
+  formulas: DriverFormula[];
+  dependencies: DriverDependency[];
+  assumptions: DriverAssumption[];
+  scenarios: DriverScenario[];
+  activeScenario: DriverScenario;
+  versions: DriverModelVersion[];
+  activeVersion: DriverModelVersion;
+  calculationResults: DriverCalculationResult[];
+  validationResults: DriverValidationResult[];
+  approvals: DriverApproval[];
+  sensitivityMatrix: DriverSensitivityRow[];
+  revenueTree: DriverTreeNode;
+  costTree: DriverTreeNode;
+  lineageTraces: Record<string, DriverLineageTrace>;
+  eosIntegration: {
+    ibpPlanName: string;
+    ibpForecastRevenueIdr: number;
+    budgetRevenueIdr: number;
+    whatIfScenarioCount: number;
+    digitalTwinBaselineEbitdaIdr: number;
+    linkedFormulaCount: number;
+    predictiveRevenueForecastIdr: number | null;
+  };
+}
+
 
 
 

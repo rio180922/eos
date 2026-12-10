@@ -831,4 +831,356 @@ export const ebosApi = {
       headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
       body: JSON.stringify(payload),
     }),
+
+  getIbpWorkspace: (companyId: string, role: RoleCode = 'owner', planId?: string) =>
+    requestJson<import('../types/ebos').IBPWorkspaceBundle>(
+      `/api/v1/ibp?companyId=${encodeURIComponent(companyId)}${planId ? `&planId=${encodeURIComponent(planId)}` : ''}`,
+      { headers: { 'x-ebos-role': role } }
+    ),
+
+  createOrAdvanceIbpCycle: (
+    payload: {
+      companyId: string;
+      action: 'create' | 'advance_stage';
+      cycleId?: string;
+      name?: string;
+      cadence?: import('../types/ebos').IbpCadence;
+      fiscalYear?: number;
+      targetStage?: import('../types/ebos').IbpWorkflowStage;
+    },
+    actor = 'Executive Workspace',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<import('../types/ebos').IBPCycle>('/api/v1/ibp/cycles', {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  createIbpPlanScenario: (
+    payload: {
+      companyId: string;
+      sourcePlanId?: string;
+      name: string;
+      scenarioType: import('../types/ebos').IbpScenarioType;
+      notes?: string;
+      salesVolumeDeltaPct?: number;
+      sellingPriceDeltaPct?: number;
+      materialCostDeltaPct?: number;
+      capacityBoostPct?: number;
+      capexOverrideIdr?: number;
+    },
+    actor = 'Executive Workspace',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<import('../types/ebos').IBPPlan>('/api/v1/ibp/plans', {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  updateIbpPlanDimensions: (
+    planId: string,
+    payload: {
+      section: 'sales' | 'demand' | 'supply' | 'production' | 'capacity' | 'procurement' | 'financial_assumptions';
+      rowId?: string;
+      patch?: Record<string, unknown>;
+      justification?: string;
+      capexPlannedIdr?: number;
+      dsoDaysAssumption?: number;
+      dpoDaysAssumption?: number;
+    },
+    actor = 'Executive Workspace',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<import('../types/ebos').IBPPlan>(`/api/v1/ibp/plans/${planId}/dimensions`, {
+      method: 'PATCH',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  submitIbpDepartmentPlan: (
+    planId: string,
+    payload: {
+      department: import('../types/ebos').IbpDepartmentCode;
+      keyAssumptions?: string;
+      reviewComment?: string;
+    },
+    actor = 'Department Lead',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<import('../types/ebos').IBPPlanSubmission>(`/api/v1/ibp/plans/${planId}/submit`, {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  decideIbpConsensus: (
+    planId: string,
+    payload: {
+      decision: 'Approved' | 'Rejected';
+      meetingNotes?: string;
+      createNewVersion?: boolean;
+    },
+    actor = 'Executive Approver',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<{
+      plan: import('../types/ebos').IBPPlan;
+      consensus: import('../types/ebos').IBPConsensusPlan | null;
+    }>(`/api/v1/ibp/plans/${planId}/consensus`, {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  createIbpDecision: (
+    payload: {
+      companyId: string;
+      cycleId?: string;
+      planId?: string;
+      title: string;
+      decisionSummary: string;
+      impactedDepartments?: import('../types/ebos').IbpDepartmentCode[];
+      financialImpactIdr?: number;
+    },
+    actor = 'Executive Workspace',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<import('../types/ebos').IBPDecision>('/api/v1/ibp/decisions', {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  createIbpActionItem: (
+    payload: {
+      companyId: string;
+      cycleId?: string;
+      planId?: string;
+      title: string;
+      department?: import('../types/ebos').IbpDepartmentCode;
+      owner?: string;
+      dueDate?: string;
+      priority?: 'Critical' | 'High' | 'Medium';
+      syncToProject?: boolean;
+    },
+    actor = 'Executive Workspace',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<import('../types/ebos').IBPActionItem>('/api/v1/ibp/action-items', {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  inspectIbpInputs: (payload: {
+    companyId: string;
+    salesTargetNotes?: string;
+    demandAssumptionsText?: string;
+    productionCapacityText?: string;
+    inventoryDataText?: string;
+    procurementDataText?: string;
+    workforceInfoText?: string;
+    budgetLimitsText?: string;
+    strategicObjectivesText?: string;
+    naturalLanguageInstruction?: string;
+    uploadedTextFiles?: { fileName: string; content: string }[];
+  }) =>
+    requestJson<{
+      completenessScorePct: number;
+      verifiedInputs: string[];
+      unresolvedInputs: string[];
+      inconsistentInputs: string[];
+      clarificationQuestions: string[];
+      parsedFiles: { fileName: string; rowCount: number; columns: string[]; sampleRows: Record<string, string>[] }[];
+    }>('/api/v1/ibp/inspect-inputs', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  generateIbpAiDraft: (
+    payload: {
+      companyId: string;
+      salesTargetNotes?: string;
+      demandAssumptionsText?: string;
+      productionCapacityText?: string;
+      inventoryDataText?: string;
+      procurementDataText?: string;
+      workforceInfoText?: string;
+      budgetLimitsText?: string;
+      strategicObjectivesText?: string;
+      naturalLanguageInstruction?: string;
+      uploadedTextFiles?: { fileName: string; content: string }[];
+      pdfAttachment?: { fileName: string; mimeType: string; base64Data: string } | null;
+    },
+    actor = 'Executive Workspace',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<import('../types/ebos').IBPAiDraftOutput>('/api/v1/ibp/ai-generate', {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  // ============================================================================
+  // EOS DRIVER-BASED PLANNING ENGINE
+  // ============================================================================
+  getDriverWorkspace: (companyId: string, scenarioId?: string, role: RoleCode = 'owner') => {
+    const qs = new URLSearchParams({ companyId });
+    if (scenarioId) qs.set('scenarioId', scenarioId);
+    return requestJson<import('../types/ebos').DriverWorkspaceBundle>(`/api/v1/driver-planning?${qs.toString()}`, {
+      headers: { 'x-ebos-role': role },
+    });
+  },
+
+  createBusinessDriver: (
+    payload: {
+      companyId: string;
+      code: string;
+      name: string;
+      description?: string;
+      category: import('../types/ebos').DriverCategoryId;
+      driverKind: 'Input' | 'Calculated' | 'Financial Output';
+      financialTarget: import('../types/ebos').DriverFinancialLineTarget;
+      unit: import('../types/ebos').DriverUnitType;
+      frequency?: 'Monthly' | 'Quarterly' | 'Annual';
+      dataSourceId?: string;
+      owner?: string;
+      initialAssumedValue?: number;
+    },
+    actor = 'FP&A Lead',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<import('../types/ebos').BusinessDriver>('/api/v1/driver-planning/drivers', {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  validateDriverFormula: (payload: {
+    companyId: string;
+    targetDriverCode: string;
+    expression: string;
+    resultUnit?: import('../types/ebos').DriverUnitType;
+    sampleValues?: Record<string, number>;
+  }) =>
+    requestJson<{
+      valid: boolean;
+      variables: string[];
+      missingDrivers: string[];
+      circularCodes: string[];
+      unitCompatible: boolean;
+      unitMessage: string;
+      sampleOutput: number | null;
+      errorMessage?: string;
+    }>('/api/v1/driver-planning/formulas/validate', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  saveDriverFormula: (
+    payload: {
+      companyId: string;
+      targetDriverCode: string;
+      expression: string;
+      description?: string;
+      resultUnit?: import('../types/ebos').DriverUnitType;
+      aiGenerated?: boolean;
+    },
+    actor = 'FP&A Lead',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<import('../types/ebos').DriverFormula>('/api/v1/driver-planning/formulas', {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  approveDriverFormula: (
+    formulaId: string,
+    payload: { decision: 'Approved' | 'Rejected'; comment?: string },
+    actor = 'Executive Approver',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<import('../types/ebos').DriverFormula>(`/api/v1/driver-planning/formulas/${formulaId}/approve`, {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  updateDriverAssumption: (
+    payload: {
+      companyId: string;
+      scenarioId: string;
+      assumptionId: string;
+      assumedValue: number;
+      classification?: import('../types/ebos').DriverAssumption['classification'];
+      justification?: string;
+    },
+    actor = 'FP&A Lead',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<{
+      assumption: import('../types/ebos').DriverAssumption;
+      calculationResults: import('../types/ebos').DriverCalculationResult[];
+    }>('/api/v1/driver-planning/assumptions', {
+      method: 'PATCH',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  manageDriverScenario: (
+    payload: {
+      action: 'clone' | 'lock';
+      companyId: string;
+      sourceScenarioId?: string;
+      scenarioId?: string;
+      name?: string;
+      scenarioType?: import('../types/ebos').DriverScenario['scenarioType'];
+      description?: string;
+      volumeBumpPct?: number;
+      priceBumpPct?: number;
+    },
+    actor = 'FP&A Lead',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson('/api/v1/driver-planning/scenarios', {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
+
+  syncDriverToEos: (
+    payload: { companyId: string; scenarioId: string; targetModule: 'budget_lines' | 'ibp_plan' },
+    actor = 'FP&A Lead',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<{ syncedTo: string; annualForecastRevenueIdr: number; annualForecastOpexIdr: number }>(
+      '/api/v1/driver-planning/sync-to-eos',
+      {
+        method: 'POST',
+        headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  generateDriverAiDraft: (
+    payload: {
+      companyId: string;
+      businessContextNotes?: string;
+      revenueCostNotes?: string;
+      operationalCapacityNotes?: string;
+      naturalLanguageInstruction?: string;
+      uploadedTextFiles?: { fileName: string; content: string }[];
+      pdfAttachment?: { fileName: string; mimeType: string; base64Data: string } | null;
+    },
+    actor = 'FP&A Lead',
+    role: RoleCode = 'owner'
+  ) =>
+    requestJson<import('../types/ebos').DriverAiDraftOutput>('/api/v1/driver-planning/ai-generate', {
+      method: 'POST',
+      headers: { 'x-ebos-actor': actor, 'x-ebos-role': role },
+      body: JSON.stringify(payload),
+    }),
 };
